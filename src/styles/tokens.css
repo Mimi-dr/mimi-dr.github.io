@@ -1,0 +1,51 @@
+/*
+  DESIGN TOKENS : toutes les couleurs du site sont ici.
+  Le site est une confiserie de nuit : un fond prune très sombre, éclairé par les bonbons.
+  Chaque page a une couleur de bonbon :
+    --nom        : la couleur vive, pour les dessins, lueurs et décors
+    --nom-encre  : la version claire et lisible, pour les textes sur fond sombre
+*/
+:root {
+  color-scheme: dark;
+
+  /* Fonds et textes */
+  --nuit: #12060e;
+  --nuit-2: #1b0915;
+  --surface: #241020;
+  --surface-2: #2e1529;
+  --texte: #fbeef4;
+  --texte-doux: #c8b1be;
+  --texte-pale: #8f7686;
+  --ligne: rgb(255 255 255 / 0.11);
+  --ligne-forte: rgb(255 255 255 / 0.22);
+  --ombre: 0 24px 60px rgb(0 0 0 / 0.45);
+
+  /* Bocal */
+  --framboise: #e8397f;
+  --framboise-encre: #ff8ab8;
+  --or: #f4c430;
+  --or-encre: #ffe08a;
+
+  /* Bonbons */
+  --corail: #ff7452;   --corail-encre: #ffaa94;
+  --violet: #9a68f2;   --violet-encre: #cbb0fb;
+  --menthe: #35cf9c;   --menthe-encre: #8ce9c8;
+  --caramel: #f0a136;  --caramel-encre: #f7c886;
+  --rose: #ff7fb3;     --rose-encre: #ffb6d4;
+  --ciel: #46aff0;     --ciel-encre: #9fd6f9;
+  --pomme: #8fd133;    --pomme-encre: #c2ea85;
+
+  /* Accent par défaut, remplacé sur chaque page */
+  --accent: var(--framboise-encre);
+  --accent-vif: var(--framboise);
+  --sur-accent: #1a0712;
+}
+
+/* Une couleur de bonbon par page : elle devient l'accent de cette page */
+[data-bonbon='presentation'] { --accent: var(--corail-encre);  --accent-vif: var(--corail); }
+[data-bonbon='projets']      { --accent: var(--violet-encre);  --accent-vif: var(--violet); }
+[data-bonbon='entreprise']   { --accent: var(--menthe-encre);  --accent-vif: var(--menthe); }
+[data-bonbon='veille']       { --accent: var(--caramel-encre); --accent-vif: var(--caramel); }
+[data-bonbon='competences']  { --accent: var(--rose-encre);    --accent-vif: var(--rose); }
+[data-bonbon='contact']      { --accent: var(--ciel-encre);    --accent-vif: var(--ciel); }
+[data-bonbon='documents']    { --accent: var(--pomme-encre);   --accent-vif: var(--pomme); }

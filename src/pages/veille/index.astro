@@ -1,0 +1,142 @@
+---
+import { getCollection } from 'astro:content';
+import PageLayout from '../../layouts/PageLayout.astro';
+import Filtres from '../../components/ui/Filtres.astro';
+import BonbonDore from '../../components/chasse/BonbonDore.astro';
+import { veille } from '../../data/site';
+
+const articles = (await getCollection('veille')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const nomTheme = (id: string) => veille.themes.find((t) => t.id === id)?.nom ?? id;
+const formatDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' });
+---
+
+<PageLayout
+  titre="Veille technologique"
+  h1="Veille"
+  description="Ma veille sur les nouveautés de l'IA dans le développement : assistants de code, data et BI, cybersécurité, éthique et AI Act."
+  bonbon="veille"
+  intro={`Mon sujet : ${veille.sujet.charAt(0).toLowerCase()}${veille.sujet.slice(1)}.`}
+>
+  <section class="section-serree" aria-labelledby="t-pourquoi">
+    <div class="tete-section"><span class="label">Pourquoi ce sujet</span></div>
+    <div class="deux">
+      <h2 id="t-pourquoi" class="titre-l">L'IA change ma façon de coder, <span class="attenue">d'analyser et de protéger.</span></h2>
+      <div class="space-y-4">{veille.intro.map((p) => <p class="doux">{p}</p>)}</div>
+    </div>
+    <ol class="themes mt-14">
+      {veille.themes.map((t, i) => (
+        <li class="carte" data-apparition>
+          <span class="label nu">{String(i + 1).padStart(2, '0')}</span>
+          <h3 class="titre-m mt-10">{t.nom}</h3>
+          <p class="mt-2 text-[0.9375rem] doux">{t.detail}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="section-serree" aria-labelledby="t-sources">
+    <div class="tete-section">
+      <span class="label">Mes sources et outils</span>
+      <BonbonDore id="veille" />
+    </div>
+    <h2 id="t-sources" class="sr-only">Mes sources et outils</h2>
+    <ul class="sources">
+      {veille.sources.map((s) => (
+        <li data-apparition>
+          <h3 class="titre-m">{s.nom}</h3>
+          <p class="doux">{s.detail}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="section-serree" aria-labelledby="t-articles" data-filtres>
+    <div class="tete-section"><span class="label">Articles et synthèses</span></div>
+    <h2 id="t-articles" class="titre-l mb-8">Mes synthèses.</h2>
+    <div class="barre-filtres">
+      <Filtres label="Filtrer les articles par thème" options={veille.themes} />
+      <div class="flex flex-wrap items-center gap-4">
+        <p class="label nu attenue" role="status" data-compte>{articles.length} résultats</p>
+        <label class="label nu">
+          Trier
+          <select data-tri class="tri">
+            <option value="recent">Plus récents</option>
+            <option value="ancien">Plus anciens</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <ul class="articles" data-liste>
+      {articles.map((a) => (
+        <li data-categories={a.data.theme} data-date={a.data.date.toISOString()}>
+          <a href={`/veille/${a.id}/`}>
+            <time class="label nu attenue" datetime={a.data.date.toISOString()}>{formatDate.format(a.data.date)}</time>
+            <span class="t">{a.data.titre}</span>
+            <span class="d doux">{a.data.description}</span>
+            <span class="meta">
+              <span class="puce puce-accent">{nomTheme(a.data.theme)}</span>
+              {a.data.exemple && <span class="puce">Exemple</span>}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</PageLayout>
+
+<style>
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 72px); }
+  .themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .themes .label { color: var(--accent); }
+  .sources { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--ligne); }
+  .sources li { display: grid; gap: 6px; padding: 24px 24px 24px 0; border-bottom: 1px solid var(--ligne); }
+  .barre-filtres {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--ligne);
+  }
+  .tri {
+    margin-left: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--ligne-forte);
+    border-radius: 99px;
+    background: var(--nuit-2);
+    color: var(--texte);
+    font: inherit;
+    text-transform: none;
+  }
+  .articles li[hidden] { display: none; }
+  .articles a {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr) auto;
+    gap: 8px 24px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--ligne);
+    transition: padding 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .articles .t {
+    font-family: var(--font-titre);
+    font-size: clamp(1.4rem, 2.4vw, 2.1rem);
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    transition: color 0.3s;
+  }
+  .articles .d { grid-column: 2; }
+  .articles .meta { grid-column: 3; grid-row: 1; display: flex; gap: 6px; align-self: start; }
+  .articles a:hover { padding-left: 14px; }
+  .articles a:hover .t { color: var(--accent); }
+  @media (max-width: 64rem) {
+    .themes { grid-template-columns: 1fr 1fr; }
+    .sources { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 48rem) {
+    .deux, .themes, .sources { grid-template-columns: 1fr; }
+    .articles a { grid-template-columns: 1fr; }
+    .articles .d, .articles .meta { grid-column: 1; grid-row: auto; }
+  }
+</style>

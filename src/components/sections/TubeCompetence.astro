@@ -1,0 +1,17 @@
+---
+interface Props {
+  nom: string;
+  niveau: number;
+}
+const { nom, niveau } = Astro.props;
+---
+
+<li>
+  <div class="mb-2 flex justify-between gap-3 text-[0.9375rem] font-medium">
+    <span>{nom}</span>
+    <span class="font-mono text-xs text-pale"><span class="sr-only">Niveau : </span>{niveau} %</span>
+  </div>
+  <div class="tube" aria-hidden="true">
+    <span class="tube-remplissage" style={`--niveau:${niveau}%`}></span>
+  </div>
+</li>

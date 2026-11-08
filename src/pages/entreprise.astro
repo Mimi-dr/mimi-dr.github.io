@@ -1,0 +1,133 @@
+---
+import { getCollection } from 'astro:content';
+import PageLayout from '../layouts/PageLayout.astro';
+import CarteProjet from '../components/sections/CarteProjet.astro';
+import BonbonDore from '../components/chasse/BonbonDore.astro';
+import { entreprise } from '../data/site';
+
+const missions = (await getCollection('projets', (p) => p.data.entreprise)).sort(
+  (a, b) => b.data.ordre - a.data.ordre,
+);
+---
+
+<PageLayout
+  titre="Entreprise"
+  description="Mon alternance chez PROSOL GESTION (Grand Frais) : présentation du groupe, du pôle Data, de mes missions et de mon environnement technique."
+  bonbon="entreprise"
+  h1="L'alternance"
+  intro="Apprentie Data BI Analyst chez PROSOL GESTION, le groupe derrière les magasins Grand Frais."
+>
+  <section class="section-serree" aria-labelledby="t-prosol">
+    <div class="tete-section">
+      <span class="label">PROSOL et Grand Frais</span>
+      <span class="label nu attenue">Chaponnay, Rhône</span>
+    </div>
+    <h2 id="t-prosol" class="sr-only">PROSOL et Grand Frais</h2>
+    <dl class="chiffres">
+      {entreprise.chiffres.map((c) => (
+        <div data-apparition>
+          <dt>{c.label}</dt>
+          <dd>{c.valeur}</dd>
+        </div>
+      ))}
+    </dl>
+    <div class="deux mt-14">
+      {entreprise.presentation.map((p, i) => <p class:list={[i === 0 ? 'chapeau !text-texte' : 'doux']} data-apparition>{p}</p>)}
+    </div>
+  </section>
+
+  <section class="section-serree" aria-labelledby="t-service">
+    <div class="tete-section"><span class="label">Mon service</span></div>
+    <div class="deux">
+      <h2 id="t-service" class="titre-l">Un pôle Data,<br /><span class="attenue">{entreprise.equipes.length} équipes.</span></h2>
+      <div>
+        <p class="doux">Je travaille dans un pôle Data organisé en plusieurs équipes, en lien avec {entreprise.partenaires}.</p>
+        <ul class="equipes mt-6">
+          {entreprise.equipes.map((e, i) => (
+            <li data-apparition><span class="n">{String(i + 1).padStart(2, '0')}</span>{e}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-serree" aria-labelledby="t-missions">
+    <div class="tete-section">
+      <span class="label">Mes missions</span>
+      <span class="label nu attenue">Sans aucune donnée réelle</span>
+    </div>
+    <h2 id="t-missions" class="titre-l mb-10">Ce que je construis.</h2>
+    <ul class="missions">
+      {missions.map((m, i) => (
+        <li data-apparition><CarteProjet projet={m} numero={String(i + 1).padStart(2, '0')} /></li>
+      ))}
+    </ul>
+    <p class="mt-5 text-sm doux">Ces projets sont présentés sans aucune donnée réelle de l'entreprise.</p>
+  </section>
+
+  <section class="section-serree" aria-labelledby="t-env">
+    <div class="tete-section"><span class="label">Environnement technique</span></div>
+    <h2 id="t-env" class="sr-only">Environnement technique</h2>
+    <ul class="outils">
+      {entreprise.environnement.map((t) => <li data-apparition>{t}</li>)}
+      <li class="cachette"><BonbonDore id="entreprise" /></li>
+    </ul>
+  </section>
+
+  <section class="section-serree" aria-labelledby="t-appris">
+    <div class="tete-section"><span class="label">Ce que j'y apprends</span></div>
+    <h2 id="t-appris" class="sr-only">Ce que j'y apprends</h2>
+    <div class="deux">
+      {entreprise.apprentissages.map((p) => <p class="titre-m !font-medium" data-apparition>{p}</p>)}
+    </div>
+  </section>
+</PageLayout>
+
+<style>
+  .chiffres { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .chiffres div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 10px; padding-right: 20px; }
+  .chiffres div + div { padding-left: 20px; border-left: 1px solid var(--ligne); }
+  .chiffres dd {
+    font-family: var(--font-titre);
+    font-size: clamp(2.6rem, 5.5vw, 5rem);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    color: var(--accent);
+  }
+  .chiffres dt { font-size: 0.9375rem; color: var(--texte-doux); }
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 72px); }
+  .equipes { border-top: 1px solid var(--ligne); }
+  .equipes li {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--ligne);
+    font-family: var(--font-titre);
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .equipes .n { font-family: var(--font-mono); font-size: 0.75rem; color: var(--texte-pale); }
+  .missions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .outils { display: flex; flex-wrap: wrap; gap: 10px; }
+  .outils li:not(.cachette) {
+    padding: 12px 22px;
+    border: 1px solid var(--ligne-forte);
+    border-radius: 99px;
+    font-family: var(--font-titre);
+    font-size: clamp(1.1rem, 1.8vw, 1.5rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    transition: background 0.25s, color 0.25s, border-color 0.25s;
+  }
+  .outils li:not(.cachette):hover { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
+  .cachette { display: flex; align-items: center; padding-inline: 8px; }
+  @media (max-width: 64rem) {
+    .missions { grid-template-columns: 1fr; }
+    .chiffres { grid-template-columns: 1fr 1fr; row-gap: 28px; }
+    .chiffres div:nth-child(3) { padding-left: 0; border-left: 0; }
+  }
+  @media (max-width: 48rem) { .deux { grid-template-columns: 1fr; } }
+</style>

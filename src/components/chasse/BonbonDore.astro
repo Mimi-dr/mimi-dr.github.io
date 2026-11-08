@@ -1,0 +1,36 @@
+---
+// Un bonbon doré caché dans la page. Il y en a un par page, sept en tout.
+// Place-le avec <BonbonDore id="projets" /> à un endroit discret mais trouvable.
+import Friandise from '../bonbons/Friandise.astro';
+
+interface Props {
+  id: string;
+  class?: string;
+}
+const { id, class: classe } = Astro.props;
+---
+
+<button class:list={['dore', classe]} type="button" data-dore={id} aria-label="Un bonbon doré caché : le ramasser">
+  <Friandise forme="papillote" couleur="or" />
+</button>
+
+<style>
+  .dore {
+    display: inline-block;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    vertical-align: middle;
+    cursor: pointer;
+    filter: drop-shadow(0 0 8px rgb(244 196 48 / 0.55));
+    animation: scintille 3.2s ease-in-out infinite;
+    transition: transform 0.3s cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+  .dore:hover { transform: scale(1.25) rotate(-12deg); }
+  .dore :global(svg) { display: block; width: 100%; height: 100%; }
+  .dore:global(.trouve) { display: none; }
+  @keyframes scintille {
+    0%, 100% { transform: rotate(-8deg); filter: drop-shadow(0 0 4px rgb(244 196 48 / 0.35)); }
+    50% { transform: rotate(8deg); filter: drop-shadow(0 0 12px rgb(244 196 48 / 0.8)); }
+  }
+</style>

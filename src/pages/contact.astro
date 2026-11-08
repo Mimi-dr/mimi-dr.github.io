@@ -1,0 +1,111 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import BonbonDore from '../components/chasse/BonbonDore.astro';
+import { documents, profil } from '../data/site';
+
+const cv = documents.find((d) => d.id === 'cv')!;
+const pseudo = profil.github.replace('https://', '');
+---
+
+<PageLayout
+  titre="Contact"
+  description="Contacter Myriam DRISS, apprentie Data BI Analyst dans la région lyonnaise, par mail ou sur GitHub."
+  bonbon="contact"
+  intro="Une question, un projet ou une opportunité ? Je réponds avec plaisir."
+>
+  <section class="section-serree" aria-label="Mes coordonnées">
+    <ol class="canaux">
+      <li>
+        <a class="canal" href={`mailto:${profil.email}`} data-confettis>
+          <span class="label">01 / Écrivez-moi</span>
+          <span class="valeur">{profil.email}</span>
+          <span class="fl" aria-hidden="true">↗</span>
+        </a>
+        <button class="copier" type="button" data-copier={profil.email}>Copier l'adresse</button>
+      </li>
+      <li>
+        <a class="canal" href={profil.github} rel="me noopener">
+          <span class="label">02 / Mon code</span>
+          <span class="valeur">{pseudo}</span>
+          <span class="fl" aria-hidden="true">↗</span>
+        </a>
+      </li>
+      <li>
+        <a class="canal" href={cv.fichier} target="_blank" rel="noopener">
+          <span class="label">03 / Mon CV</span>
+          <span class="valeur">Ouvrir le PDF</span>
+          <span class="fl" aria-hidden="true">↗</span>
+        </a>
+      </li>
+    </ol>
+
+    <div class="pied-contact">
+      <p class="label nu attenue">Basée en {profil.localisation.toLowerCase()}</p>
+      <p class="label nu attenue flex items-center gap-2">Au plaisir de vous lire <BonbonDore id="contact" /></p>
+    </div>
+    <p class="sr-only" role="status" aria-live="polite" data-copier-annonce></p>
+  </section>
+</PageLayout>
+
+<style>
+  .canaux { border-top: 1px solid var(--ligne); }
+  .canaux li { position: relative; border-bottom: 1px solid var(--ligne); }
+  .canal {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: clamp(28px, 4vw, 52px) 0;
+    transition: padding 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .valeur {
+    font-family: var(--font-titre);
+    font-size: clamp(1.7rem, 5vw, 4.5rem);
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    overflow-wrap: anywhere;
+    transition: color 0.3s;
+  }
+  .fl { font-size: clamp(1.6rem, 3vw, 2.6rem); transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .canal:hover { padding-left: 16px; }
+  .canal:hover .valeur { color: var(--accent); }
+  .canal:hover .fl { transform: rotate(45deg); color: var(--accent); }
+  .copier {
+    position: absolute;
+    left: 0;
+    bottom: 14px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--texte-pale);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .copier:hover { color: var(--accent); }
+  .pied-contact { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 28px; }
+  @media (max-width: 48rem) {
+    .canal { grid-template-columns: minmax(0, 1fr) auto; }
+    .canal .label { grid-column: 1 / -1; }
+    .copier { position: static; margin: -12px 0 20px; }
+  }
+</style>
+
+<script>
+  function initialiser() {
+    const bouton = document.querySelector<HTMLButtonElement>('[data-copier]');
+    const annonce = document.querySelector<HTMLElement>('[data-copier-annonce]');
+    if (!bouton) return;
+    bouton.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(bouton.dataset.copier!);
+        bouton.textContent = 'Adresse copiée ✓';
+        if (annonce) annonce.textContent = 'Adresse copiée dans le presse-papiers.';
+        setTimeout(() => (bouton.textContent = "Copier l'adresse"), 2200);
+      } catch {
+        bouton.textContent = 'Copie impossible, sélectionnez l’adresse';
+      }
+    });
+  }
+  document.addEventListener('astro:page-load', initialiser);
+</script>

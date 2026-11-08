@@ -1,0 +1,55 @@
+---
+import { getCollection } from 'astro:content';
+import PageLayout from '../../layouts/PageLayout.astro';
+import Filtres from '../../components/ui/Filtres.astro';
+import CarteProjet from '../../components/sections/CarteProjet.astro';
+import BonbonDore from '../../components/chasse/BonbonDore.astro';
+import { categories } from '../../data/categories';
+
+const projets = (await getCollection('projets')).sort((a, b) => b.data.ordre - a.data.ordre);
+---
+
+<PageLayout
+  titre="Projets"
+  description="Les projets de Myriam DRISS en développement, data et BI, cybersécurité et création : applications C#, migrations Power BI, audit de sécurité et plus encore."
+  bonbon="projets"
+  intro="Du développement à la data, en passant par la cybersécurité et la création. Chaque projet a sa fiche détaillée."
+>
+  <div class="section-serree" data-filtres>
+    <h2 class="sr-only">Liste des projets</h2>
+    <div class="barre-filtres">
+      <Filtres label="Filtrer les projets par catégorie" options={categories.map((c) => ({ id: c, nom: c }))} />
+      <p class="label nu attenue" role="status" data-compte>{projets.length} résultats</p>
+    </div>
+    <ul class="grille" data-liste>
+      {projets.map((p, i) => (
+        <li data-categories={p.data.categories.join('|')} data-apparition>
+          <CarteProjet projet={p} numero={String(i + 1).padStart(2, '0')} />
+        </li>
+      ))}
+    </ul>
+    <p class="fin label nu attenue">Fin du bocal, pour l'instant <BonbonDore id="projets" /></p>
+  </div>
+</PageLayout>
+
+<style>
+  .barre-filtres {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 28px;
+    margin-bottom: 32px;
+    border-bottom: 1px solid var(--ligne);
+  }
+  .grille {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .grille li[hidden] { display: none; }
+  .fin { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 48px; }
+  @media (max-width: 64rem) { .grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 40rem) { .grille { grid-template-columns: 1fr; } }
+</style>

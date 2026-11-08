@@ -1,0 +1,129 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import PageLayout from '../../layouts/PageLayout.astro';
+import Couverture from '../../components/sections/Couverture.astro';
+
+export async function getStaticPaths() {
+  const projets = (await getCollection('projets')).sort((a, b) => b.data.ordre - a.data.ordre);
+  return projets.map((projet, i) => ({
+    params: { slug: projet.id },
+    props: { projet, suivant: projets[(i + 1) % projets.length]!, position: i + 1, total: projets.length },
+  }));
+}
+
+interface Props {
+  projet: CollectionEntry<'projets'>;
+  suivant: CollectionEntry<'projets'>;
+  position: number;
+  total: number;
+}
+const { projet, suivant, position, total } = Astro.props;
+const { data } = projet;
+const { Content } = await render(projet);
+const n = (x: number) => String(x).padStart(2, '0');
+---
+
+<PageLayout
+  titre={data.titre}
+  description={data.description}
+  bonbon="projets"
+  intro={data.description}
+  surTitre={`Projet ${n(position)} / ${n(total)}`}
+>
+  <div class="cadre-couverture" data-apparition><Couverture projet={projet} grande /></div>
+
+  <article class="fiche section-serree">
+    <aside class="technique" aria-label="Fiche technique">
+      <p class="label">Fiche technique</p>
+      <dl>
+        <div><dt>Catégorie</dt><dd>{data.categories.join(', ')}</dd></div>
+        {data.entreprise && <div><dt>Cadre</dt><dd>Alternance, présenté sans données réelles</dd></div>}
+        <div>
+          <dt>Technologies</dt>
+          <dd><ul class="flex flex-wrap gap-1.5">{data.technologies.map((t) => <li class="puce">{t}</li>)}</ul></dd>
+        </div>
+        {data.competencesBTS.length > 0 && (
+          <div>
+            <dt>Compétences BTS</dt>
+            <dd><ul class="bts">{data.competencesBTS.map((c) => <li>{c}</li>)}</ul></dd>
+          </div>
+        )}
+        <div>
+          <dt>Code source</dt>
+          <dd>
+            {data.github ? (
+              <a class="lien-fleche" href={data.github} rel="noopener">Voir sur GitHub</a>
+            ) : (
+              <span class="doux">{data.noteCode ?? 'Lien GitHub à venir'}</span>
+            )}
+          </dd>
+        </div>
+      </dl>
+    </aside>
+
+    <div>
+      {data.brouillon && <p class="puce puce-accent mb-6">Fiche en cours de rédaction</p>}
+      <div class="contenu-md"><Content /></div>
+      {data.captures.length > 0 && (
+        <section aria-labelledby="t-captures" class="mt-12">
+          <h2 id="t-captures" class="label mb-5">Captures</h2>
+          <div class="grid gap-4 sm:grid-cols-2">
+            {data.captures.map((c, i) => (
+              <Image src={c} alt={`Capture ${i + 1} du projet ${data.titre}`} width={900} class="rounded-2xl border border-ligne" />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  </article>
+
+  <nav class="projet-suivant" aria-label="Projet suivant">
+    <a class="lien-fleche" href="/projets/">Tous les projets</a>
+    <a class="suivant" href={`/projets/${suivant.id}/`}>
+      <span class="label nu attenue">Projet suivant</span>
+      <span class="titre-m">{suivant.data.titre} →</span>
+    </a>
+  </nav>
+</PageLayout>
+
+<style>
+  .cadre-couverture {
+    overflow: hidden;
+    border: 1px solid var(--ligne);
+    border-radius: 28px;
+    container-type: inline-size;
+  }
+  .cadre-couverture :global(.couverture) { aspect-ratio: 21 / 9; }
+  .cadre-couverture :global(.filigrane) { font-size: clamp(2rem, 6cqi, 5.5rem); }
+  .fiche {
+    display: grid;
+    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+    gap: clamp(32px, 6vw, 96px);
+    align-items: start;
+  }
+  .technique { position: sticky; top: 96px; }
+  .technique dl { margin-top: 18px; border-top: 1px solid var(--ligne); }
+  .technique dl > div { padding: 16px 0; border-bottom: 1px solid var(--ligne); }
+  .technique dt { font-family: var(--font-mono); font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--texte-pale); margin-bottom: 8px; }
+  .technique dd { font-size: 0.9375rem; }
+  .bts li { position: relative; padding-left: 16px; color: var(--texte-doux); }
+  .bts li + li { margin-top: 6px; }
+  .bts li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-vif); }
+  .projet-suivant {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 24px;
+    padding-top: 32px;
+    border-top: 1px solid var(--ligne);
+  }
+  .suivant { display: grid; gap: 6px; text-align: right; }
+  .suivant:hover .titre-m { color: var(--accent); }
+  @media (max-width: 56rem) {
+    .fiche { grid-template-columns: 1fr; }
+    .technique { position: static; order: 2; }
+    .cadre-couverture :global(.couverture) { aspect-ratio: 16 / 10; }
+  }
+</style>

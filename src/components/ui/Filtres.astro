@@ -1,0 +1,18 @@
+---
+interface Props {
+  options: { id: string; nom: string }[];
+  label: string;
+}
+const { options, label } = Astro.props;
+---
+
+<div role="group" aria-label={label} class="flex flex-wrap gap-2">
+  <button type="button" class="filtre" data-filtre="tous" aria-pressed="true">Tous</button>
+  {options.map((o) => (
+    <button type="button" class="filtre" data-filtre={o.id} aria-pressed="false">{o.nom}</button>
+  ))}
+</div>
+
+<script>
+  import '../../scripts/filtres';
+</script>

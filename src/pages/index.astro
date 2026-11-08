@@ -1,0 +1,494 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Bocal from '../components/bocal/Bocal.astro';
+import Friandise from '../components/bonbons/Friandise.astro';
+import type { Couleur, Forme } from '../data/bonbons';
+import { styleCategorie } from '../data/categories';
+import {
+  anneesFormation, competences, nombreTechnologies, parcours, profil, quiJeSuis, rythme,
+} from '../data/site';
+
+const projets = (await getCollection('projets')).sort((a, b) => b.data.ordre - a.data.ordre);
+const outils = [...new Set(competences.flatMap((g) => g.items.map((i) => i.nom.replace(' (bases)', ''))))];
+
+// Un bonbon par étape du parcours : le dernier, l'objectif, est doré.
+const bonbonsParcours: { forme: Forme; couleur: Couleur }[] = [
+  { forme: 'rond', couleur: 'caramel' },
+  { forme: 'berlingot', couleur: 'corail' },
+  { forme: 'sucette', couleur: 'violet' },
+  { forme: 'berlingot', couleur: 'menthe' },
+  { forme: 'papillote', couleur: 'or' },
+];
+const etapes = parcours.map((e, i) => ({ ...e, ...bonbonsParcours[i % bonbonsParcours.length]! }));
+
+const specialites = [
+  {
+    nom: 'Data et BI',
+    texte: "Je transforme des données brutes en tableaux de bord clairs, pour aider les équipes métier à décider.",
+    outils: ['Power BI', 'DAX', 'Power Query M', 'SQL', 'Snowflake', 'Microsoft Fabric'],
+    ...styleCategorie['Data et BI'],
+  },
+  {
+    nom: 'Développement',
+    texte: 'Je conçois des applications structurées et sécurisées, du modèle de données à l’interface.',
+    outils: ['C#', '.NET', 'MySQL', 'Python', 'JavaScript', 'Docker'],
+    ...styleCategorie['Développement'],
+  },
+  {
+    nom: 'Cybersécurité',
+    texte: "Je comprends les menaces pour mieux protéger les systèmes et sensibiliser leurs utilisateurs.",
+    outils: ['Audit', 'Sensibilisation', 'Rust', 'Laboratoire isolé'],
+    ...styleCategorie['Cybersécurité'],
+  },
+];
+---
+
+<BaseLayout
+  titre="Myriam DRISS | Portfolio d'apprentie Data BI Analyst"
+  description="Portfolio de Myriam DRISS, apprentie Data BI Analyst et étudiante en BTS SIO SLAM dans la région lyonnaise. Ouvrez le bocal pour découvrir mes projets."
+>
+  <!-- L'OUVERTURE : le nom derrière le verre, le bocal au centre -->
+  <section class="scene" aria-labelledby="t-nom">
+    <div class="meta conteneur">
+      <span class="label">Portfolio 2026</span>
+      <span class="label nu">{profil.localisation}</span>
+    </div>
+
+    <h1 id="t-nom" class="nom" aria-label={profil.nom}>
+      <span>Myriam</span><span>Driss</span>
+    </h1>
+
+    <div class="bocal"><Bocal /></div>
+
+    <div class="cote gauche">
+      <p class="label">{profil.titre.split('|')[0]?.trim()}</p>
+      <p class="mt-3 doux">Étudiante en BTS SIO SLAM, en alternance dans la région lyonnaise.</p>
+      <a class="btn mt-5" href="/projets/">Voir mes projets <span class="fleche" aria-hidden="true">↗</span></a>
+    </div>
+    <div class="cote droite">
+      <p class="accroche">{profil.accroche}</p>
+      <p class="aide">Attrapez un bonbon, secouez le bocal.<br />Chaque bonbon ouvre une page.</p>
+      <button class="btn btn-ghost mt-4" type="button" data-secouer hidden>
+        Secouer le bocal <span class="fleche" aria-hidden="true">↻</span>
+      </button>
+      <button class="btn btn-ghost mt-3" type="button" data-inclinaison hidden>
+        Incliner le téléphone <span class="fleche" aria-hidden="true">↻</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- BANDE DES OUTILS -->
+  <div class="bande" aria-label="Mes outils">
+    <div class="defilant">
+      <ul class="defilant-piste" style="--duree:55s">
+        {[0, 1].map((copie) => outils.map((o) => (
+          <li aria-hidden={copie === 1 ? 'true' : undefined}>{o}<span class="etoile" aria-hidden="true">✦</span></li>
+        )))}
+      </ul>
+    </div>
+  </div>
+
+  <!-- 01 / À PROPOS -->
+  <section class="conteneur section" aria-labelledby="t-apropos">
+    <div class="tete-section">
+      <span class="label">01 / À propos</span>
+      <span class="label nu attenue">Du code aux données</span>
+    </div>
+    <div class="apropos">
+      <Friandise forme="papillote" couleur="framboise" class="apropos-bonbon" />
+      <div>
+        <h2 id="t-apropos" class="titre-xl">
+          Je code, je crée<br /><span class="attenue">et je fais parler les données.</span>
+        </h2>
+        <div class="colonnes mt-10" data-apparition>
+          {quiJeSuis.map((p) => <p class="doux">{p}</p>)}
+        </div>
+        <a class="lien-fleche mt-8" href="/presentation/">Découvrir mon parcours complet</a>
+      </div>
+    </div>
+
+    <dl class="chiffres">
+      <div data-apparition>
+        <dt>projets réalisés</dt>
+        <dd data-compteur={projets.length}>{projets.length}</dd>
+      </div>
+      <div data-apparition>
+        <dt>technologies et outils</dt>
+        <dd data-compteur={nombreTechnologies}>{nombreTechnologies}</dd>
+      </div>
+      <div data-apparition>
+        <dt>jours par semaine en entreprise</dt>
+        <dd><span data-compteur={rythme.entreprise}>{rythme.entreprise}</span><small>/5</small></dd>
+      </div>
+      <div data-apparition>
+        <dt>années de formation après le bac</dt>
+        <dd data-compteur={anneesFormation}>{anneesFormation}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- 02 / PARCOURS : un bonbon par étape, qui change au défilement -->
+  <section class="parcours" aria-labelledby="t-parcours" data-parcours>
+    <div class="conteneur">
+      <div class="tete-section">
+        <span class="label">02 / Mon parcours</span>
+        <span class="label nu attenue"><span data-parcours-n>01</span> / {String(etapes.length).padStart(2, '0')}</span>
+      </div>
+      <h2 id="t-parcours" class="sr-only">Mon parcours</h2>
+      <div class="parcours-grille">
+        <div class="vitrine" aria-hidden="true">
+          <div class="halo"></div>
+          {etapes.map((e, i) => (
+            <span class:list={['vitrine-bonbon', { actif: i === 0 }]} data-vitrine={i}>
+              <Friandise forme={e.forme} couleur={e.couleur} />
+            </span>
+          ))}
+        </div>
+        <ol class="etapes">
+          {etapes.map((e, i) => (
+            <li class:list={['etape', { objectif: e.objectif }]} data-etape={i}>
+              <Friandise forme={e.forme} couleur={e.couleur} class="etape-bonbon" />
+              <p class="label">{String(i + 1).padStart(2, '0')} / {e.periode}</p>
+              <h3 class="titre-xl mt-4">{e.titre}</h3>
+              {e.detail && <p class="chapeau mt-4">{e.detail}</p>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 / SPÉCIALITÉS -->
+  <section class="conteneur section" aria-labelledby="t-specialites">
+    <div class="tete-section">
+      <span class="label">03 / Spécialités de la maison</span>
+      <span class="label nu attenue">Trois parfums</span>
+    </div>
+    <h2 id="t-specialites" class="titre-xl max-w-4xl">Trois parfums, <span class="attenue">une même envie de construire des choses utiles.</span></h2>
+    <ul class="specialites mt-14">
+      {specialites.map((s, i) => (
+        <li class="carte specialite" style={`--c:${s.hex}`} data-apparition>
+          <Friandise forme={s.forme} couleur={s.couleur} class="specialite-bonbon" />
+          <p class="label nu attenue">{String(i + 1).padStart(2, '0')}</p>
+          <h3 class="titre-l mt-16">{s.nom}</h3>
+          <p class="mt-3 doux">{s.texte}</p>
+          <ul class="mt-6 flex flex-wrap gap-2">{s.outils.map((o) => <li class="puce">{o}</li>)}</ul>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- 04 / DERNIERS PROJETS -->
+  <section class="conteneur section !pt-0" aria-labelledby="t-projets">
+    <div class="tete-section">
+      <span class="label">04 / Tout frais sortis du bocal</span>
+      <a class="label nu attenue hover:text-texte" href="/projets/">Tous les projets ↗</a>
+    </div>
+    <h2 id="t-projets" class="titre-xl">Derniers projets</h2>
+    <ul class="liste-projets mt-12">
+      {projets.slice(0, 4).map((p, i) => {
+        const st = styleCategorie[p.data.categories[0]];
+        return (
+          <li style={`--c:${st.hex}`}>
+            <a href={`/projets/${p.id}/`}>
+              <span class="n">{String(i + 1).padStart(2, '0')}</span>
+              <span class="t">{p.data.titre}</span>
+              <span class="c">{p.data.categories.join(' · ')}</span>
+              <span class="f" aria-hidden="true">↗</span>
+              <Friandise forme={st.forme} couleur={st.couleur} class="survol" />
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+    <a class="btn mt-12" href="/projets/">Voir les {projets.length} projets <span class="fleche" aria-hidden="true">↗</span></a>
+  </section>
+</BaseLayout>
+
+<style>
+  /* L'ouverture */
+  .scene {
+    position: relative;
+    height: calc(100dvh - 65px);
+    min-height: 640px;
+    max-height: 1100px;
+    overflow: hidden;
+    isolation: isolate;
+    background:
+      radial-gradient(46vmax 40vmax at 50% 62%, #7a1a52 0%, #3d0e30 42%, transparent 72%),
+      radial-gradient(30vmax 14vmax at 50% 100%, #ff5fa233, transparent 70%);
+  }
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 12px;
+  }
+  .nom {
+    position: absolute;
+    z-index: -1;
+    inset: 44px clamp(16px, 3.5vw, 56px) auto;
+    display: flex;
+    justify-content: space-between;
+    font-size: clamp(4rem, 14.6vw, 17rem);
+    font-weight: 750;
+    font-stretch: 85%;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    color: #ffe9f2;
+    pointer-events: none;
+  }
+  .bocal {
+    position: absolute;
+    left: 50%;
+    bottom: 20px;
+    translate: -50% 0;
+    height: calc(100% - 11.5vw - 30px);
+    max-height: 860px;
+    aspect-ratio: 400 / 480;
+  }
+  .cote {
+    position: absolute;
+    bottom: 36px;
+    width: min(25vw, 360px);
+  }
+  .gauche { left: clamp(16px, 3.5vw, 56px); }
+  .droite { right: clamp(16px, 3.5vw, 56px); text-align: right; }
+  .droite .btn { flex-direction: row-reverse; padding: 0.35rem 1.4rem 0.35rem 0.4rem; }
+  .accroche {
+    font-family: var(--font-titre);
+    font-size: clamp(1.4rem, 2.3vw, 2.2rem);
+    font-weight: 550;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+  }
+  .aide { margin-top: 12px; color: var(--texte-doux); font-size: 0.9375rem; }
+
+  /* La bande des outils */
+  .bande {
+    padding-block: 22px;
+    border-block: 1px solid var(--ligne);
+    background: var(--nuit-2);
+  }
+  .bande li {
+    display: flex;
+    align-items: center;
+    font-family: var(--font-titre);
+    font-size: clamp(1.4rem, 2.6vw, 2.25rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  .etoile { margin-inline: 0.9em; color: var(--framboise); font-size: 0.6em; }
+
+  /* À propos */
+  .apropos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+    gap: clamp(24px, 5vw, 80px);
+  }
+  .apropos :global(.apropos-bonbon) {
+    width: min(100%, 260px);
+    height: auto;
+    aspect-ratio: 1;
+    filter: drop-shadow(0 24px 40px rgb(0 0 0 / 0.5));
+    animation: tourne 14s linear infinite;
+  }
+  @keyframes tourne { to { rotate: 360deg; } }
+  .colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 48px); }
+  .chiffres {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: clamp(64px, 9vw, 128px);
+    border-top: 1px solid var(--ligne);
+  }
+  .chiffres div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 28px 20px 0 0;
+  }
+  .chiffres div + div { padding-left: 20px; border-left: 1px solid var(--ligne); }
+  .chiffres dd {
+    font-family: var(--font-titre);
+    font-size: clamp(3.5rem, 7vw, 6.5rem);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+  }
+  .chiffres small { font-size: 0.4em; color: var(--texte-pale); letter-spacing: 0; }
+  .chiffres dt { font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-pale); }
+
+  /* Parcours */
+  .parcours {
+    padding-block: clamp(24px, 4vw, 48px) clamp(40px, 6vw, 80px);
+    background: linear-gradient(180deg, var(--nuit), #1d0818 30%, #1d0818 70%, var(--nuit));
+  }
+  .parcours-grille {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(24px, 6vw, 96px);
+  }
+  .vitrine {
+    position: sticky;
+    top: 16vh;
+    height: 68vh;
+    display: grid;
+    place-items: center;
+  }
+  .halo {
+    position: absolute;
+    width: 80%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid var(--ligne);
+    background: radial-gradient(closest-side, rgb(232 57 127 / 0.22), transparent);
+  }
+  .halo::after {
+    content: '';
+    position: absolute;
+    inset: 12%;
+    border-radius: 50%;
+    border: 1px dashed var(--ligne);
+    animation: tourne 40s linear infinite;
+  }
+  .vitrine-bonbon {
+    position: absolute;
+    width: 56%;
+    aspect-ratio: 1;
+    opacity: 0;
+    transform: scale(0.5) rotate(-60deg) translateY(40px);
+    transition: opacity 0.5s, transform 0.8s cubic-bezier(0.3, 1.5, 0.5, 1);
+    filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.55));
+  }
+  .vitrine-bonbon.actif { opacity: 1; transform: none; }
+  .vitrine-bonbon :global(svg) { width: 100%; height: 100%; }
+  .etape {
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    opacity: 0.32;
+    transition: opacity 0.5s;
+  }
+  .etape:global(.actif) { opacity: 1; }
+  .etape.objectif h3 { color: var(--or-encre); }
+  .etape :global(.etape-bonbon) { display: none; }
+
+  /* Spécialités */
+  .specialites { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .specialite {
+    overflow: hidden;
+    background:
+      radial-gradient(60% 50% at 100% 0%, color-mix(in srgb, var(--c) 28%, transparent), transparent 70%),
+      var(--nuit-2);
+    transition: border-color 0.3s;
+  }
+  .specialite:hover { border-color: color-mix(in srgb, var(--c) 60%, transparent); }
+  .specialite :global(.specialite-bonbon) {
+    position: absolute;
+    top: -14px;
+    right: -14px;
+    width: 150px;
+    height: 150px;
+    transition: transform 0.8s cubic-bezier(0.3, 1.5, 0.5, 1);
+    filter: drop-shadow(0 16px 24px rgb(0 0 0 / 0.4));
+  }
+  .specialite:hover :global(.specialite-bonbon) { transform: rotate(-30deg) scale(1.1); }
+
+  /* Liste des projets */
+  .liste-projets { border-top: 1px solid var(--ligne); }
+  .liste-projets a {
+    position: relative;
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr) auto 2rem;
+    align-items: center;
+    gap: 16px;
+    padding: clamp(20px, 2.6vw, 34px) 0;
+    border-bottom: 1px solid var(--ligne);
+    transition: padding 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .liste-projets .n { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--texte-pale); }
+  .liste-projets .t {
+    font-family: var(--font-titre);
+    font-size: clamp(1.6rem, 3.6vw, 3.25rem);
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    transition: color 0.3s;
+  }
+  .liste-projets .c { font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-doux); }
+  .liste-projets .f { font-size: 1.5rem; transition: transform 0.3s; }
+  .liste-projets :global(.survol) {
+    position: absolute;
+    right: 18%;
+    top: 50%;
+    z-index: 2;
+    width: 120px;
+    height: 120px;
+    translate: 0 -50%;
+    opacity: 0;
+    transform: scale(0.3) rotate(-90deg);
+    transition: opacity 0.3s, transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+    pointer-events: none;
+    filter: drop-shadow(0 16px 24px rgb(0 0 0 / 0.5));
+  }
+  .liste-projets a:hover { padding-left: 16px; }
+  .liste-projets a:hover .t { color: var(--c); }
+  .liste-projets a:hover .f { transform: rotate(45deg); }
+  .liste-projets a:hover :global(.survol) { opacity: 1; transform: rotate(-12deg); }
+
+  @media (max-width: 64rem) {
+    .specialites { grid-template-columns: 1fr; }
+    .chiffres { grid-template-columns: 1fr 1fr; }
+    .chiffres div:nth-child(3) { padding-left: 0; border-left: 0; }
+    .liste-projets a { grid-template-columns: 2.5rem minmax(0, 1fr) 2rem; }
+    .liste-projets .c { grid-column: 2; grid-row: 2; }
+    .liste-projets .f { grid-row: 1 / span 2; grid-column: 3; }
+    .liste-projets :global(.survol) { display: none; }
+  }
+  @media (max-width: 48rem) {
+    .scene { height: auto; min-height: 0; max-height: none; padding-bottom: 32px; }
+    .nom { position: static; flex-direction: column; margin: 16px clamp(16px, 3.5vw, 56px) 0; font-size: 26vw; }
+    .nom span:last-child { align-self: flex-end; }
+    .bocal { position: relative; left: auto; bottom: auto; translate: none; width: 88%; height: auto; margin: -9vw auto 0; }
+    .cote { position: static; width: auto; padding-inline: 16px; margin-top: 24px; text-align: left; }
+    .droite .btn { flex-direction: row; padding: 0.35rem 0.4rem 0.35rem 1.4rem; }
+    .apropos { grid-template-columns: 1fr; }
+    .apropos :global(.apropos-bonbon) { width: 120px; }
+    .colonnes { grid-template-columns: 1fr; }
+    .parcours-grille { grid-template-columns: 1fr; }
+    .vitrine { display: none; }
+    .etape { min-height: 0; padding-block: 36px; opacity: 1; border-bottom: 1px solid var(--ligne); }
+    .etape :global(.etape-bonbon) { display: block; width: 72px; height: 72px; margin-bottom: 16px; }
+  }
+</style>
+
+<script>
+  // Le parcours : l'étape au centre de l'écran allume son bonbon dans la vitrine.
+  let observateur: IntersectionObserver | null = null;
+  function initialiser() {
+    observateur?.disconnect();
+    const section = document.querySelector<HTMLElement>('[data-parcours]');
+    if (!section) return;
+    const etapes = [...section.querySelectorAll<HTMLElement>('[data-etape]')];
+    const vitrines = [...section.querySelectorAll<HTMLElement>('[data-vitrine]')];
+    const compteur = section.querySelector('[data-parcours-n]');
+    const activer = (i: number) => {
+      etapes.forEach((e, j) => e.classList.toggle('actif', i === j));
+      vitrines.forEach((v, j) => v.classList.toggle('actif', i === j));
+      if (compteur) compteur.textContent = String(i + 1).padStart(2, '0');
+    };
+    activer(0);
+    observateur = new IntersectionObserver(
+      (entrees) => {
+        for (const e of entrees) if (e.isIntersecting) activer(Number((e.target as HTMLElement).dataset.etape));
+      },
+      { rootMargin: '-45% 0px -45% 0px' },
+    );
+    etapes.forEach((e) => observateur!.observe(e));
+  }
+  document.addEventListener('astro:page-load', initialiser);
+</script>

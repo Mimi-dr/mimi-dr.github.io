@@ -1,0 +1,58 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import LecteurPDF from '../components/sections/LecteurPDF.astro';
+import BonbonDore from '../components/chasse/BonbonDore.astro';
+import { documents } from '../data/site';
+---
+
+<PageLayout
+  titre="Documents"
+  description="Les documents de Myriam DRISS à consulter et télécharger : CV, fiche de compétences BTS SIO et tableau de synthèse E5."
+  bonbon="documents"
+  intro="Mon CV et mes dossiers du BTS, à consulter ici ou à télécharger."
+>
+  <nav class="sommaire section-serree !pb-0" aria-label="Sommaire des documents">
+    <ol>
+      {documents.map((d, i) => (
+        <li>
+          <a href={`#${d.id}`}>
+            <span class="label nu attenue">{String(i + 1).padStart(2, '0')}</span>
+            <span class="titre-m">{d.titre}</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+
+  {
+    documents.map((d, i) => (
+      <section class="section-serree" id={d.id} aria-labelledby={`t-${d.id}`}>
+        <div class="tete-section">
+          <span class="label">{String(i + 1).padStart(2, '0')} / {d.titre}</span>
+          {i === documents.length - 1 && <BonbonDore id="documents" />}
+        </div>
+        <h2 id={`t-${d.id}`} class="titre-l">{d.titre}</h2>
+        <p class="mb-8 mt-2 doux">{d.description}</p>
+        <LecteurPDF titre={d.titre} fichier={d.fichier} />
+      </section>
+    ))
+  }
+</PageLayout>
+
+<style>
+  .sommaire ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .sommaire a {
+    display: grid;
+    gap: 32px;
+    height: 100%;
+    padding: 22px;
+    border: 1px solid var(--ligne);
+    border-radius: 22px;
+    background: var(--nuit-2);
+    transition: border-color 0.3s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .sommaire a > span:last-child { justify-self: end; color: var(--accent); font-size: 1.4rem; }
+  .sommaire a:hover { border-color: var(--accent); transform: translateY(-4px); }
+  @media (max-width: 48rem) { .sommaire ol { grid-template-columns: 1fr; } .sommaire a { gap: 12px; } }
+</style>

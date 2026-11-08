@@ -1,0 +1,151 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import LecteurPDF from '../components/sections/LecteurPDF.astro';
+import Friandise from '../components/bonbons/Friandise.astro';
+import BonbonDore from '../components/chasse/BonbonDore.astro';
+import {
+  documents, experiences, interets, langues, parcours, profil, qualites, quiJeSuis, rythme,
+} from '../data/site';
+
+const cv = documents.find((d) => d.id === 'cv')!;
+const joursNoms = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven'];
+const semaine = joursNoms.map((nom, i) => ({ nom, lieu: i < rythme.entreprise ? 'entreprise' : 'ecole' }));
+---
+
+<PageLayout
+  titre="Présentation et CV"
+  h1="Présentation"
+  description="Qui est Myriam DRISS : parcours, alternance chez PROSOL GESTION, BTS SIO SLAM, expériences, langues, qualités et CV à télécharger."
+  bonbon="presentation"
+  intro={profil.presentationCourte}
+>
+  <section class="section-serree" aria-labelledby="t-qui">
+    <div class="tete-section"><span class="label">Qui je suis</span></div>
+    <h2 id="t-qui" class="sr-only">Qui je suis</h2>
+    <div class="qui">
+      {quiJeSuis.map((p, i) => <p class:list={[i === 0 ? 'titre-l' : 'chapeau']} data-apparition>{p}</p>)}
+    </div>
+  </section>
+
+  <section class="section-serree" aria-labelledby="t-parcours">
+    <div class="tete-section">
+      <span class="label">Mon parcours</span>
+      <span class="label nu attenue">{parcours.length} étapes</span>
+    </div>
+    <h2 id="t-parcours" class="sr-only">Mon parcours</h2>
+    <ol class="frise">
+      {parcours.map((e, i) => (
+        <li class:list={['etape', { objectif: e.objectif }]} data-apparition>
+          <span class="periode">{e.periode}</span>
+          <span class="point" aria-hidden="true"></span>
+          <div>
+            <h3 class="titre-m">{e.titre}</h3>
+            {e.detail && <p class="doux mt-1">{e.detail}</p>}
+          </div>
+          <span class="n">{String(i + 1).padStart(2, '0')}</span>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="section-serree" aria-labelledby="t-rythme">
+    <div class="tete-section"><span class="label">Mon rythme d'alternance</span></div>
+    <div class="rythme">
+      <h2 id="t-rythme" class="titre-l">
+        {rythme.entreprise} jours en entreprise,<br /><span class="attenue">{rythme.ecole} jours à l'école.</span>
+      </h2>
+      <ol class="semaine" aria-label="Une semaine type">
+        {semaine.map((j) => (
+          <li class:list={['jour', j.lieu]} data-apparition>
+            <Friandise forme={j.lieu === 'entreprise' ? 'berlingot' : 'rond'} couleur={j.lieu === 'entreprise' ? 'menthe' : 'ciel'} />
+            <span class="j">{j.nom}</span>
+            <span class="l">{j.lieu === 'entreprise' ? 'Entreprise' : 'École'}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section-serree" aria-label="Expériences, langues, qualités et centres d'intérêt">
+    <div class="tete-section"><span class="label">En vrac, mais avec soin</span></div>
+    <div class="infos">
+      <div class="carte" data-apparition>
+        <h2 class="label nu">Expériences</h2>
+        <ul class="mt-5 space-y-3">{experiences.map((e) => <li><strong class="titre-m block">{e.titre}</strong><span class="doux">{e.detail}</span></li>)}</ul>
+      </div>
+      <div class="carte" data-apparition>
+        <h2 class="label nu">Langues</h2>
+        <ul class="mt-5 space-y-3">{langues.map((l) => <li class="flex items-baseline justify-between gap-3"><strong class="titre-m">{l.nom}</strong><span class="puce">{l.niveau}</span></li>)}</ul>
+      </div>
+      <div class="carte" data-apparition>
+        <h2 class="label nu">Qualités</h2>
+        <ul class="mt-5 flex flex-wrap gap-2">{qualites.map((q) => <li class="puce puce-accent">{q}</li>)}</ul>
+      </div>
+      <div class="carte" data-apparition>
+        <h2 class="label nu flex items-center justify-between">Centres d'intérêt <BonbonDore id="presentation" /></h2>
+        <ul class="mt-5 flex flex-wrap gap-2">{interets.map((i) => <li class="puce puce-accent">{i}</li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-serree" aria-labelledby="t-cv">
+    <div class="tete-section"><span class="label">Mon CV</span></div>
+    <h2 id="t-cv" class="titre-l mb-8">Tout tient sur une page.</h2>
+    <LecteurPDF titre={cv.titre} fichier={cv.fichier} />
+  </section>
+</PageLayout>
+
+<style>
+  .qui { display: grid; gap: 24px; max-width: 62rem; }
+  .frise { border-top: 1px solid var(--ligne); }
+  .etape {
+    display: grid;
+    grid-template-columns: 9rem 2rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--ligne);
+  }
+  .periode { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--accent); }
+  .point {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent-vif);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent-vif) 20%, transparent), 0 0 18px var(--accent-vif);
+  }
+  .objectif .point { background: transparent; border: 2px dashed var(--or); box-shadow: none; }
+  .objectif .periode { color: var(--or-encre); }
+  .n { font-family: var(--font-mono); font-size: 0.75rem; color: var(--texte-pale); }
+
+  .rythme { display: grid; grid-template-columns: 1fr 1.2fr; gap: 32px; align-items: center; }
+  .semaine { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .jour {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 18px 8px;
+    border: 1px solid var(--ligne);
+    border-radius: 18px;
+    background: var(--nuit-2);
+    text-align: center;
+  }
+  .jour :global(svg) { width: 100%; max-width: 80px; aspect-ratio: 1; transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .jour:hover :global(svg) { transform: rotate(-18deg) scale(1.08); }
+  .jour .j { font-family: var(--font-titre); font-weight: 650; font-size: 1.1rem; }
+  .jour .l { font-family: var(--font-mono); font-size: 0.6875rem; color: var(--texte-pale); text-transform: uppercase; }
+  .entreprise { border-color: color-mix(in srgb, var(--menthe) 35%, transparent); }
+  .ecole { border-color: color-mix(in srgb, var(--ciel) 35%, transparent); }
+
+  .infos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  @media (max-width: 48rem) {
+    .etape { grid-template-columns: 1.2rem minmax(0, 1fr); row-gap: 4px; }
+    .periode { grid-column: 2; }
+    .point { grid-row: 1 / span 2; grid-column: 1; align-self: start; margin-top: 6px; }
+    .etape > div { grid-column: 2; }
+    .n { display: none; }
+    .rythme, .infos { grid-template-columns: 1fr; }
+    .semaine { gap: 6px; }
+  }
+</style>

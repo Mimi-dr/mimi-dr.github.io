@@ -1,0 +1,143 @@
+---
+// Un bonbon dessiné avec de la matière : lumière, volume et reflets.
+// plat : version autocollant, sans dégradé. Les papiers .papier-g et .papier-d
+// de la papillote peuvent s'ouvrir (le bonbon se déballe).
+import type { Couleur, Forme } from '../../data/bonbons';
+
+interface Props {
+  forme: Forme;
+  couleur: Couleur;
+  plat?: boolean;
+  class?: string;
+}
+
+const palette: Record<Couleur, readonly [string, string, string]> = {
+  framboise: ['#ff9cc2', '#e8397f', '#8c0f4c'],
+  corail: ['#ffc9b0', '#ff7452', '#b4331a'],
+  violet: ['#e2d0ff', '#9a68f2', '#47209a'],
+  menthe: ['#c9f8e6', '#35cf9c', '#08704f'],
+  caramel: ['#ffe3ae', '#f0a136', '#945208'],
+  rose: ['#ffd9e9', '#ff7fb3', '#b0145f'],
+  ciel: ['#cdeeff', '#46aff0', '#0e5c88'],
+  pomme: ['#e3f8b4', '#8fd133', '#35690c'],
+  or: ['#fff6cf', '#f4c430', '#8a5a00'],
+};
+
+const { forme, couleur, plat = false, class: classe } = Astro.props;
+const [clair, base, sombre] = palette[couleur];
+const uid = `f${Math.random().toString(36).slice(2, 9)}`;
+
+const cercle = (cx: number, cy: number, r: number) =>
+  `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
+
+const spirale = Array.from({ length: 90 }, (_, i) => {
+  const t = i / 89;
+  const angle = t * Math.PI * 6.2;
+  const rayon = 4 + t * 60;
+  return `${i ? 'L' : 'M'}${(100 + Math.cos(angle) * rayon).toFixed(1)} ${(78 + Math.sin(angle) * rayon).toFixed(1)}`;
+}).join('');
+
+const corps = {
+  papillote: cercle(100, 100, 50),
+  rond: cercle(100, 100, 70),
+  sucette: cercle(100, 78, 62),
+  berlingot: 'M100 28C128 28 180 118 172 146C166 172 34 172 28 146C20 118 72 28 100 28Z',
+}[forme];
+
+const raies = {
+  papillote: ['M78 54C58 84 58 116 78 146', 'M104 50C86 84 86 116 104 150', 'M130 56C112 84 112 116 130 144'],
+  rond: [0, 60, 120, 180, 240, 300].map((a) => {
+    const r = (a * Math.PI) / 180;
+    const p = (d: number, o: number) =>
+      `${(100 + Math.cos(r + o) * d).toFixed(1)} ${(100 + Math.sin(r + o) * d).toFixed(1)}`;
+    return `M100 100Q${p(46, 0.9)} ${p(84, 0.25)}`;
+  }),
+  sucette: [spirale],
+  berlingot: ['M100 28L58 170', 'M100 28L100 172', 'M100 28L142 170'],
+}[forme];
+
+const reflet = {
+  papillote: { cx: 80, cy: 76, rx: 15, ry: 8 },
+  rond: { cx: 70, cy: 62, rx: 22, ry: 11 },
+  sucette: { cx: 72, cy: 44, rx: 20, ry: 10 },
+  berlingot: { cx: 80, cy: 78, rx: 9, ry: 19 },
+}[forme];
+
+const contour = plat ? { stroke: '#2a0f1e', 'stroke-width': 6, 'stroke-linejoin': 'round' as const } : {};
+const remplissage = plat ? base : `url(#${uid}s)`;
+const aile = plat ? clair : `url(#${uid}w)`;
+const papier = 'M58 100C46 86 28 68 8 60C16 84 16 116 8 140C28 132 46 114 58 100Z';
+const plis = 'M54 100L12 76M54 100L14 100M54 100L12 124';
+---
+
+<svg class:list={['friandise', classe]} viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id={`${uid}s`} cx=".35" cy=".28" r=".85">
+      <stop offset="0" stop-color={clair}></stop>
+      <stop offset=".42" stop-color={base}></stop>
+      <stop offset="1" stop-color={sombre}></stop>
+    </radialGradient>
+    <linearGradient id={`${uid}w`} x1="0" x2="1" y1="0" y2=".2">
+      <stop offset="0" stop-color={clair}></stop>
+      <stop offset=".55" stop-color={base}></stop>
+      <stop offset="1" stop-color={sombre}></stop>
+    </linearGradient>
+    <linearGradient id={`${uid}b`} x1="0" x2="1">
+      <stop offset="0" stop-color="#fff"></stop>
+      <stop offset="1" stop-color="#d9c8d2"></stop>
+    </linearGradient>
+    <clipPath id={`${uid}k`}><path d={corps}></path></clipPath>
+    <filter id={`${uid}f`} x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.2"></feGaussianBlur>
+    </filter>
+    <filter id={`${uid}g`} x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="9"></feGaussianBlur>
+    </filter>
+  </defs>
+
+  {forme === 'sucette' && (
+    <rect x="93" y="128" width="14" height="68" rx="7" fill={`url(#${uid}b)`} {...contour}></rect>
+  )}
+
+  {forme === 'papillote' && (
+    <>
+      <g class="papier-g">
+        <path d={papier} fill={aile} {...contour}></path>
+        <path d={plis} fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="2.5" stroke-linecap="round"></path>
+      </g>
+      <g class="papier-d">
+        <g transform="matrix(-1 0 0 1 200 0)">
+          <path d={papier} fill={aile} {...contour}></path>
+          <path d={plis} fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2.5" stroke-linecap="round"></path>
+        </g>
+      </g>
+    </>
+  )}
+
+  <path d={corps} fill={remplissage}></path>
+
+  <g clip-path={`url(#${uid}k)`}>
+    {raies.map((d) => (
+      <path d={d} fill="none" stroke="#fff" stroke-opacity={plat ? 0.95 : 0.5} stroke-width={forme === 'sucette' ? 9 : 11} stroke-linecap="round"></path>
+    ))}
+    {!plat && (
+      <>
+        <path d={corps} fill="none" stroke={sombre} stroke-opacity=".5" stroke-width="16" filter={`url(#${uid}g)`}></path>
+        <ellipse cx="136" cy={forme === 'sucette' ? 112 : 140} rx="38" ry="16" fill={clair} fill-opacity=".5" filter={`url(#${uid}g)`} transform="rotate(-28 136 130)"></ellipse>
+      </>
+    )}
+  </g>
+
+  {plat && <path d={corps} fill="none" {...contour}></path>}
+
+  <ellipse
+    cx={reflet.cx}
+    cy={reflet.cy}
+    rx={reflet.rx}
+    ry={reflet.ry}
+    fill="#fff"
+    fill-opacity={plat ? 1 : 0.9}
+    filter={plat ? undefined : `url(#${uid}f)`}
+    transform={`rotate(-32 ${reflet.cx} ${reflet.cy})`}
+  ></ellipse>
+</svg>

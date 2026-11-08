@@ -1,0 +1,75 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Couverture from './Couverture.astro';
+
+interface Props {
+  projet: CollectionEntry<'projets'>;
+  numero?: string;
+}
+const { projet, numero } = Astro.props;
+const { id, data } = projet;
+---
+
+<article class="carte-projet">
+  <div class="cadre"><Couverture projet={projet} /></div>
+  <div class="corps">
+    <p class="meta">
+      <span>{numero ? `${numero} / ` : ''}{data.categories.join(' · ')}</span>
+      {data.entreprise && <span>Alternance</span>}
+      {data.brouillon && <span>En cours de rédaction</span>}
+    </p>
+    <h3 class="titre-m">
+      <a class="lien-etendu" href={`/projets/${id}/`}>{data.titre}</a>
+    </h3>
+    <p class="desc">{data.description}</p>
+    <p class="pied">
+      <span class="techs">{data.technologies.slice(0, 4).join(' · ')}</span>
+      <span class="voir" aria-hidden="true">Voir ↗</span>
+    </p>
+  </div>
+</article>
+
+<style>
+  .carte-projet {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid var(--ligne);
+    border-radius: 22px;
+    background: var(--nuit-2);
+    container-type: inline-size;
+    transition: border-color 0.3s, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .carte-projet:hover { border-color: color-mix(in srgb, var(--accent) 55%, transparent); transform: translateY(-6px); }
+  .cadre { overflow: hidden; border-bottom: 1px solid var(--ligne); }
+  .cadre :global(img) { transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .carte-projet:hover .cadre :global(img) { transform: scale(1.04); }
+  .corps { display: flex; flex: 1; flex-direction: column; gap: 12px; padding: 22px 24px 24px; }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--texte-pale);
+  }
+  .meta span + span::before { content: '●'; margin-right: 8px; color: var(--accent-vif); font-size: 0.5rem; vertical-align: 2px; }
+  .titre-m a:hover { color: var(--accent); }
+  .desc { color: var(--texte-doux); font-size: 0.9375rem; }
+  .pied {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--ligne);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--texte-pale);
+  }
+  .voir { color: var(--accent); white-space: nowrap; }
+</style>

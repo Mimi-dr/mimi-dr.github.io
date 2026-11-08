@@ -1,0 +1,46 @@
+---
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/jetbrains-mono';
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import SEO from '../components/layout/SEO.astro';
+import Navigation from '../components/layout/Navigation.astro';
+import Footer from '../components/layout/Footer.astro';
+import Chasse from '../components/chasse/Chasse.astro';
+
+interface Props {
+  titre: string;
+  description: string;
+  bonbon?: string;
+}
+const { titre, description, bonbon } = Astro.props;
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#12060e" />
+    <SEO titre={titre} description={description} />
+    <ClientRouter />
+    <!-- Indique tout de suite que JavaScript est actif, pour préparer les animations sans flash. -->
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+  <body data-bonbon={bonbon}>
+    <a href="#contenu" class="lien-evitement">Aller au contenu</a>
+    <Navigation />
+    <main id="contenu" tabindex="-1" class="outline-none">
+      <slot />
+    </main>
+    <Footer />
+    <Chasse />
+    <script>
+      import '../scripts/confettis';
+      import '../scripts/apparitions';
+    </script>
+  </body>
+</html>

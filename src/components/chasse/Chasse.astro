@@ -1,0 +1,125 @@
+---
+// La fenêtre de la chasse aux bonbons dorés : les règles, la progression et la récompense.
+import { bonbons } from '../../data/bonbons';
+import { profil } from '../../data/site';
+import Friandise from '../bonbons/Friandise.astro';
+---
+
+<dialog class="chasse" data-chasse aria-labelledby="chasse-titre">
+  <div class="interieur">
+    <button class="fermer" type="button" data-chasse-fermer aria-label="Fermer">✕</button>
+
+    <div data-chasse-encours>
+      <p class="label">Jeu caché</p>
+      <h2 id="chasse-titre" class="titre-l mt-3">La chasse aux bonbons dorés</h2>
+      <p class="mt-4 doux">
+        Chaque page de ce portfolio cache un bonbon doré. Ouvrez l'œil, cliquez dessus pour le ramasser.
+        Votre récolte reste dans ce navigateur.
+      </p>
+    </div>
+
+    <div data-chasse-fini hidden>
+      <p class="label">Récolte complète</p>
+      <h2 class="titre-l mt-3">Bravo, le bocal doré est plein !</h2>
+      <p class="mt-4 doux">
+        Vous avez visité toutes les pages et trouvé les sept bonbons. La curiosité, c'est exactement ce qui me fait avancer.
+        Si vous êtes arrivé jusqu'ici, je serais ravie d'échanger avec vous.
+      </p>
+      <a class="btn mt-6" href={`mailto:${profil.email}?subject=J'ai trouvé les 7 bonbons dorés`} data-confettis>
+        M'écrire <span class="fleche" aria-hidden="true">↗</span>
+      </a>
+    </div>
+
+    <ol class="recolte" aria-label="Progression">
+      {bonbons.map((b) => (
+        <li data-recolte={b.id}>
+          <a href={b.href}>
+            <span class="emplacement">
+              <Friandise forme="papillote" couleur="or" class="plein" />
+            </span>
+            <span class="nom">{b.nom}</span>
+            <span class="sr-only" data-recolte-etat>pas encore trouvé</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+
+    <button class="recommencer" type="button" data-chasse-raz>Recommencer la chasse</button>
+  </div>
+</dialog>
+
+<p class="sr-only" role="status" aria-live="polite" data-chasse-annonce></p>
+
+<style>
+  .chasse {
+    width: min(100% - 32px, 40rem);
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--or) 35%, transparent);
+    border-radius: 28px;
+    background:
+      radial-gradient(30rem 16rem at 50% 0%, rgb(244 196 48 / 0.16), transparent 70%),
+      var(--nuit-2);
+    color: var(--texte);
+    box-shadow: var(--ombre);
+    --accent: var(--or-encre);
+    --accent-vif: var(--or);
+  }
+  .chasse::backdrop { background: rgb(8 2 6 / 0.7); backdrop-filter: blur(6px); }
+  .chasse[open] { animation: ouvre 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  @keyframes ouvre { from { opacity: 0; transform: translateY(18px) scale(0.97); } }
+  .interieur { position: relative; padding: clamp(24px, 4vw, 40px); }
+  .fermer {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--ligne-forte);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .recolte {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    margin-top: 28px;
+  }
+  .recolte a { display: grid; justify-items: center; gap: 6px; text-align: center; }
+  .emplacement {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1;
+    border: 1px dashed var(--ligne-forte);
+    border-radius: 50%;
+  }
+  .emplacement :global(.plein) {
+    width: 80%;
+    height: 80%;
+    opacity: 0;
+    transform: scale(0.4) rotate(-40deg);
+    transition: opacity 0.3s, transform 0.5s cubic-bezier(0.3, 1.7, 0.5, 1);
+  }
+  .recolte li:global(.trouve) .emplacement { border-style: solid; border-color: color-mix(in srgb, var(--or) 50%, transparent); }
+  .recolte li:global(.trouve) .emplacement :global(.plein) { opacity: 1; transform: none; }
+  .nom { font-family: var(--font-mono); font-size: 0.625rem; color: var(--texte-pale); }
+  .recolte a:hover .nom { color: var(--texte); }
+  .recommencer {
+    margin-top: 24px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--texte-pale);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  @media (max-width: 30rem) {
+    .recolte { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+
+<script>
+  import '../../scripts/chasse';
+</script>

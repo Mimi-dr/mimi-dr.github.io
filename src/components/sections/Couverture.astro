@@ -1,0 +1,78 @@
+---
+// L'image d'un projet. S'il n'a pas encore de capture, une couverture est dessinée :
+// la couleur et le bonbon de sa catégorie, avec son titre en filigrane.
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import Friandise from '../bonbons/Friandise.astro';
+import { styleCategorie } from '../../data/categories';
+
+interface Props {
+  projet: CollectionEntry<'projets'>;
+  grande?: boolean;
+  class?: string;
+}
+const { projet, grande = false, class: classe } = Astro.props;
+const { data } = projet;
+const style = styleCategorie[data.categories[0]];
+---
+
+{
+  data.capture ? (
+    <Image
+      src={data.capture}
+      alt={`Aperçu du projet ${data.titre}`}
+      widths={grande ? [640, 960, 1400] : [400, 640, 900]}
+      sizes={grande ? '(min-width: 1024px) 70vw, 100vw' : '(min-width: 1024px) 30rem, (min-width: 640px) 45vw, 100vw'}
+      loading={grande ? 'eager' : 'lazy'}
+      class:list={['couverture', classe]}
+    />
+  ) : (
+    <div class:list={['couverture dessinee', classe]} style={`--c:${style.hex}`} aria-hidden="true">
+      <span class="filigrane">{data.titre}</span>
+      <Friandise forme={style.forme} couleur={style.couleur} class="couverture-bonbon" />
+    </div>
+  )
+}
+
+<style>
+  .couverture {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+  }
+  .dessinee {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(60% 70% at 70% 40%, color-mix(in srgb, var(--c) 55%, transparent), transparent 70%),
+      radial-gradient(50% 60% at 15% 100%, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%),
+      #1a0814;
+  }
+  .filigrane {
+    position: absolute;
+    left: 6%;
+    bottom: 6%;
+    right: 40%;
+    font-family: var(--font-titre);
+    font-size: clamp(1.6rem, 3.4cqi, 3rem);
+    font-weight: 750;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    color: rgb(255 255 255 / 0.9);
+    text-wrap: balance;
+  }
+  .dessinee :global(.couverture-bonbon) {
+    position: absolute;
+    right: 6%;
+    top: 50%;
+    width: 46%;
+    height: auto;
+    aspect-ratio: 1;
+    translate: 0 -50%;
+    rotate: -14deg;
+    filter: drop-shadow(0 24px 30px rgb(0 0 0 / 0.45));
+    transition: rotate 0.7s cubic-bezier(0.3, 1.5, 0.5, 1), scale 0.7s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  :global(.carte-projet:hover) .dessinee :global(.couverture-bonbon) { rotate: 12deg; scale: 1.08; }
+</style>

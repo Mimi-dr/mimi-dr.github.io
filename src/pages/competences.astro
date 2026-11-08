@@ -1,0 +1,179 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import TubeCompetence from '../components/sections/TubeCompetence.astro';
+import Friandise from '../components/bonbons/Friandise.astro';
+import BonbonDore from '../components/chasse/BonbonDore.astro';
+import type { Couleur, Forme } from '../data/bonbons';
+import { certifications, competences, transversales } from '../data/site';
+
+// Chaque famille de compétences a son bocal, rempli selon le niveau moyen.
+const styles: { forme: Forme; couleur: Couleur; hex: string }[] = [
+  { forme: 'berlingot', couleur: 'menthe', hex: '#35cf9c' },
+  { forme: 'sucette', couleur: 'violet', hex: '#9a68f2' },
+  { forme: 'rond', couleur: 'caramel', hex: '#f0a136' },
+  { forme: 'papillote', couleur: 'ciel', hex: '#46aff0' },
+];
+const familles = competences.map((g, i) => {
+  const moyenne = Math.round(g.items.reduce((s, c) => s + c.niveau, 0) / g.items.length);
+  return { ...g, moyenne, ...styles[i % styles.length]! };
+});
+---
+
+<PageLayout
+  titre="Compétences"
+  description="Les compétences de Myriam DRISS en data et BI, développement, bases de données et outils, ainsi que ses compétences transversales et certifications."
+  bonbon="competences"
+  intro="Ce que je sais faire aujourd'hui, rangé dans des bocaux. Ils se remplissent un peu plus chaque semaine."
+>
+  <section class="section-serree" aria-labelledby="t-tech">
+    <div class="tete-section">
+      <span class="label">Compétences techniques</span>
+      <span class="label nu attenue">{familles.length} bocaux</span>
+    </div>
+    <h2 id="t-tech" class="sr-only">Compétences techniques</h2>
+    <div class="bocaux">
+      {familles.map((f, i) => (
+        <article class="carte famille" style={`--c:${f.hex};--plein:${f.moyenne}%`} data-apparition>
+          <div class="pot" aria-hidden="true">
+            <span class="contenu"></span>
+            <Friandise forme={f.forme} couleur={f.couleur} class="pot-bonbon" />
+            <span class="couvercle"></span>
+          </div>
+          <div>
+            <p class="label nu attenue">{String(i + 1).padStart(2, '0')}</p>
+            <h3 class="titre-l mt-2">{f.categorie}</h3>
+            <ul class="mt-6 space-y-4" style={`--accent:${f.hex};--accent-vif:${f.hex}`}>
+              {f.items.map((c) => <TubeCompetence nom={c.nom} niveau={c.niveau} />)}
+            </ul>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section-serree" aria-labelledby="t-trans">
+    <div class="tete-section"><span class="label">Compétences transversales</span></div>
+    <h2 id="t-trans" class="titre-l mb-8">Et tout ce qui ne se mesure pas en pourcentage.</h2>
+    <ul class="transversales">
+      {transversales.map((t, i) => (
+        <li data-apparition><span class="n">{String(i + 1).padStart(2, '0')}</span>{t}</li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="section-serree" aria-labelledby="t-certif">
+    <div class="tete-section">
+      <span class="label">Certifications</span>
+      <BonbonDore id="competences" />
+    </div>
+    <h2 id="t-certif" class="sr-only">Certifications</h2>
+    <ul class="certifs">
+      {certifications.map((c) => (
+        <li class="carte" data-apparition>
+          <span class="sceau" aria-hidden="true">✦</span>
+          <p class="titre-m">{c.nom}</p>
+          <p class="mt-1 label nu attenue">{c.date}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="section-serree" aria-labelledby="t-fiche">
+    <div class="carte appel">
+      <div>
+        <h2 id="t-fiche" class="titre-l">Le détail, version officielle.</h2>
+        <p class="mt-3 doux">Ma fiche de compétences BTS SIO et mon tableau de synthèse E5 sont dans la page Documents.</p>
+      </div>
+      <a class="btn" href="/documents/">Voir les documents <span class="fleche" aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+</PageLayout>
+
+<style>
+  .bocaux { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .famille {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: clamp(20px, 3vw, 40px);
+    background:
+      radial-gradient(60% 50% at 0% 0%, color-mix(in srgb, var(--c) 20%, transparent), transparent 70%),
+      var(--nuit-2);
+  }
+  /* Le petit bocal : il se remplit jusqu'au niveau moyen de la famille */
+  .pot {
+    position: relative;
+    align-self: start;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    margin-top: 14px;
+    border: 2px solid rgb(255 255 255 / 0.3);
+    border-radius: 18px 18px 26px 26px;
+    background: linear-gradient(90deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.02) 30%, rgb(255 255 255 / 0.02) 75%, rgb(255 255 255 / 0.1));
+    overflow: hidden;
+  }
+  .contenu {
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--plein);
+    background:
+      repeating-linear-gradient(115deg, rgb(255 255 255 / 0.18) 0 7px, transparent 7px 16px),
+      linear-gradient(180deg, color-mix(in srgb, var(--c) 90%, white), var(--c));
+    box-shadow: 0 -2px 0 rgb(255 255 255 / 0.5) inset;
+    transition: height 1.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .pot :global(.pot-bonbon) {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--plein) - 18px);
+    width: 64%;
+    height: auto;
+    aspect-ratio: 1;
+    translate: -50% 0;
+    filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.4));
+    transition: rotate 0.7s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .famille:hover :global(.pot-bonbon) { rotate: -24deg; }
+  .couvercle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 12px;
+    background: color-mix(in srgb, var(--c) 70%, black);
+  }
+  .transversales { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--ligne); }
+  .transversales li {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 22px 16px 22px 0;
+    border-bottom: 1px solid var(--ligne);
+    font-family: var(--font-titre);
+    font-size: clamp(1.2rem, 1.8vw, 1.6rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .transversales .n { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); }
+  .certifs { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .sceau {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 28px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--sur-accent);
+    font-size: 1.25rem;
+  }
+  .appel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
+  @media (max-width: 64rem) {
+    .bocaux { grid-template-columns: 1fr; }
+    .transversales { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 40rem) {
+    .famille { grid-template-columns: 1fr; }
+    .pot { width: 96px; }
+    .transversales, .certifs { grid-template-columns: 1fr; }
+  }
+</style>

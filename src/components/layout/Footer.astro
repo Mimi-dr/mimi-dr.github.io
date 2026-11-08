@@ -1,0 +1,107 @@
+---
+import { bonbons } from '../../data/bonbons';
+import { documents, profil } from '../../data/site';
+
+const cv = documents.find((d) => d.id === 'cv')!;
+const annee = new Date().getFullYear();
+---
+
+<footer class="pied">
+  <div class="conteneur">
+    <div class="appel">
+      <p class="label">On en parle ?</p>
+      <a class="mail" href={`mailto:${profil.email}`} data-confettis>
+        <span>Écrivez-moi</span>
+        <span class="fleche" aria-hidden="true">↗</span>
+      </a>
+      <p class="adresse">{profil.email}</p>
+    </div>
+
+    <div class="colonnes">
+      <div>
+        <p class="label nu">Pages</p>
+        <ul>
+          {bonbons.map((b) => <li><a href={b.href}>{b.nom}</a></li>)}
+        </ul>
+      </div>
+      <div>
+        <p class="label nu">Ailleurs</p>
+        <ul>
+          <li><a href={profil.github} rel="me noopener">GitHub ↗</a></li>
+          <li><a href={cv.fichier} target="_blank" rel="noopener">Mon CV ↗</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="label nu">Moi</p>
+        <p class="doux">{profil.titre}<br />{profil.localisation}</p>
+      </div>
+    </div>
+
+    <div class="bas">
+      <p>© {annee} {profil.nom}</p>
+      <p>Fait main avec Astro, et beaucoup de sucre</p>
+      <a href="#contenu">Retour en haut ↑</a>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .pied {
+    position: relative;
+    margin-top: auto;
+    padding-top: clamp(72px, 10vw, 140px);
+    border-top: 1px solid var(--ligne);
+    background: radial-gradient(60vmax 30vmax at 50% 0%, color-mix(in srgb, var(--accent-vif) 16%, transparent), transparent 70%);
+  }
+  .appel { display: flex; flex-direction: column; align-items: flex-start; padding-bottom: clamp(56px, 8vw, 104px); }
+  .mail {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2em;
+    margin-top: 0.18em;
+    font-family: var(--font-titre);
+    font-size: clamp(3.5rem, 13vw, 12rem);
+    font-weight: 750;
+    font-stretch: 88%;
+    line-height: 0.92;
+    letter-spacing: -0.055em;
+    transition: color 0.3s;
+  }
+  .mail .fleche {
+    font-size: 0.6em;
+    color: var(--accent);
+    transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .mail:hover { color: var(--accent); }
+  .mail:hover .fleche { transform: rotate(45deg); }
+  .adresse { margin-top: 10px; font-family: var(--font-mono); font-size: 0.875rem; color: var(--texte-doux); }
+
+  .colonnes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+    padding-block: 40px;
+    border-top: 1px solid var(--ligne);
+  }
+  .colonnes .label { margin-bottom: 14px; color: var(--texte-pale); }
+  .colonnes li + li { margin-top: 6px; }
+  .colonnes a { color: var(--texte-doux); transition: color 0.2s; }
+  .colonnes a:hover { color: var(--accent); }
+
+  .bas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-block: 22px 28px;
+    border-top: 1px solid var(--ligne);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--texte-pale);
+  }
+  .bas a:hover { color: var(--texte); }
+  @media (max-width: 40rem) {
+    .colonnes { grid-template-columns: 1fr 1fr; }
+    .colonnes > div:last-child { grid-column: 1 / -1; }
+  }
+</style>

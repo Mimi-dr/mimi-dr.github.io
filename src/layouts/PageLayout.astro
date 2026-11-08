@@ -1,0 +1,125 @@
+---
+// Mise en page des pages intérieures : un grand titre, le bonbon de la page
+// (celui qui s'est envolé du bocal) et la page suivante en bas.
+import BaseLayout from './BaseLayout.astro';
+import Friandise from '../components/bonbons/Friandise.astro';
+import { bonbons, numero } from '../data/bonbons';
+
+interface Props {
+  titre: string;
+  description: string;
+  bonbon: string;
+  h1?: string;
+  intro?: string;
+  surTitre?: string;
+}
+const { titre, description, bonbon, h1, intro, surTitre } = Astro.props;
+const index = bonbons.findIndex((b) => b.id === bonbon);
+const info = bonbons[index]!;
+const suivante = bonbons[(index + 1) % bonbons.length]!;
+---
+
+<BaseLayout titre={`${titre} | Myriam DRISS`} description={description} bonbon={bonbon}>
+  <header class="tete-page conteneur">
+    <div class="ligne-haut">
+      <p class="label">{surTitre ?? `${numero(bonbon)} / ${info.nom}`}</p>
+      <p class="label nu attenue">{numero(bonbon)} / {String(bonbons.length).padStart(2, '0')}</p>
+    </div>
+    <div class="grille">
+      <h1 class="titre-geant">{h1 ?? titre}<span class="point">.</span></h1>
+      <span class="bonbon-page" transition:name="bonbon-page">
+        <Friandise forme={info.forme} couleur={info.couleur} class="deballe" />
+      </span>
+    </div>
+    {intro && <p class="chapeau mt-6">{intro}</p>}
+  </header>
+
+  <div class="conteneur">
+    <slot />
+  </div>
+
+  <nav class="suivante conteneur" aria-label="Page suivante">
+    <a href={suivante.href} data-bonbon={suivante.id}>
+      <span class="label">Page suivante / {numero(suivante.id)}</span>
+      <span class="nom">{suivante.nom} <span class="fl" aria-hidden="true">→</span></span>
+      <Friandise forme={suivante.forme} couleur={suivante.couleur} class="mini" />
+    </a>
+  </nav>
+</BaseLayout>
+
+<style>
+  .tete-page {
+    position: relative;
+    padding-top: clamp(28px, 5vw, 64px);
+    padding-bottom: clamp(32px, 5vw, 72px);
+  }
+  .tete-page::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -120px;
+    right: 0;
+    width: min(70vw, 900px);
+    height: 600px;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-vif) 22%, transparent), transparent);
+    pointer-events: none;
+  }
+  .ligne-haut {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--ligne);
+    margin-bottom: clamp(24px, 4vw, 48px);
+  }
+  .grille {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .titre-geant { overflow-wrap: anywhere; hyphens: auto; }
+  .point { color: var(--accent-vif); }
+  .bonbon-page {
+    flex: none;
+    width: clamp(96px, 16vw, 230px);
+    aspect-ratio: 1;
+    filter: drop-shadow(0 20px 30px rgb(0 0 0 / 0.5)) drop-shadow(0 0 40px color-mix(in srgb, var(--accent-vif) 35%, transparent));
+    animation: flotte 6s ease-in-out infinite;
+  }
+  .bonbon-page :global(svg) { width: 100%; height: 100%; }
+  @keyframes flotte {
+    0%, 100% { transform: translateY(0) rotate(-6deg); }
+    50% { transform: translateY(-12px) rotate(5deg); }
+  }
+
+  .suivante { padding-top: clamp(64px, 9vw, 128px); padding-bottom: 8px; }
+  .suivante a {
+    position: relative;
+    display: grid;
+    gap: 10px;
+    padding: clamp(28px, 4vw, 48px) 0;
+    border-top: 1px solid var(--ligne);
+  }
+  .suivante .nom {
+    font-family: var(--font-titre);
+    font-size: clamp(2.6rem, 8vw, 7.5rem);
+    font-weight: 700;
+    font-stretch: 88%;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    transition: color 0.3s, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .suivante .fl { display: inline-block; color: var(--accent); transition: transform 0.4s; }
+  .suivante a:hover .nom { color: var(--accent); transform: translateX(12px); }
+  .suivante a:hover .fl { transform: translateX(12px); }
+  .suivante :global(.mini) {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: clamp(64px, 9vw, 130px);
+    height: clamp(64px, 9vw, 130px);
+    translate: 0 -50%;
+    transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .suivante a:hover :global(.mini) { transform: rotate(-25deg) scale(1.15); }
+</style>
