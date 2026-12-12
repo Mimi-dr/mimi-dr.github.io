@@ -3,12 +3,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Friandise from '../components/bonbons/Friandise.astro';
 ---
 
-<BaseLayout titre="Page introuvable | Myriam DRISS" description="Cette page n'existe pas. Retournez au bocal pour choisir un autre bonbon.">
+<BaseLayout titre="Page introuvable | Myriam DRISS" description="Cette page n'existe pas. Retournez à l’archipel pour choisir une autre île.">
   <section class="conteneur introuvable">
     <p class="label">Erreur 404</p>
     <h1 class="titre-geant mt-6">Ce bonbon a été mangé<span class="text-[var(--framboise)]">.</span></h1>
-    <p class="chapeau mt-6">La page demandée n'existe pas, ou plus. Il reste plein d'autres bonbons dans le bocal.</p>
-    <a class="btn mt-10" href="/">Retour au bocal <span class="fleche" aria-hidden="true">↗</span></a>
+    <p class="chapeau mt-6">La page demandée n'existe pas, ou plus. Cette île n’existe pas encore. Il reste plein d’autres îles à explorer.</p>
+    <a class="btn mt-10" href="/">Retour à l’archipel <span class="fleche" aria-hidden="true">↗</span></a>
     <Friandise forme="papillote" couleur="framboise" class="deballe vide" />
   </section>
 </BaseLayout>

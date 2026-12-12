@@ -1,0 +1,126 @@
+---
+// L'univers 3D derrière tout le site. Il reste en place quand on change de page (transition:persist).
+// On regarde ici quels vrais modèles 3D sont présents dans public/iles/ :
+// les îles sans modèle sont dessinées en version provisoire.
+import fs from 'node:fs';
+import path from 'node:path';
+import { toutesLesIles } from '../../data/iles';
+
+const modeles = toutesLesIles
+  .filter((i) => fs.existsSync(path.join(process.cwd(), 'public', i.modele)))
+  .map((i) => i.id);
+---
+
+<div id="monde" transition:persist="monde" data-modeles={JSON.stringify(modeles)} aria-hidden="true">
+  <div class="monde-halo"></div>
+  <canvas id="monde-canvas"></canvas>
+</div>
+<button type="button" class="passer-intro" data-passer-intro transition:persist="passer-intro">Passer l'intro →</button>
+<div id="monde-etiquette" transition:persist="monde-etiquette" aria-hidden="true">
+  <strong data-nom></strong>
+  <span data-detail></span>
+</div>
+
+<script>
+  import '../../scripts/monde/monde';
+</script>
+
+<style is:global>
+  @property --halo {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #b25cff;
+  }
+  #monde {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 45%, color-mix(in srgb, var(--halo) 16%, transparent), transparent 70%),
+      radial-gradient(ellipse at 50% 120%, #140b26 0%, transparent 60%),
+      #05040b;
+    transition: --halo 1.6s ease;
+  }
+  #monde.cliquable { pointer-events: auto; }
+  .monde-halo {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--halo) 22%, transparent) 0, transparent 38%);
+    filter: blur(20px);
+    opacity: 0.9;
+  }
+  #monde-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  /* Le nom de l'île survolée sur l'accueil */
+  #monde-etiquette {
+    --c: #fff;
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 40;
+    display: grid;
+    gap: 2px;
+    padding: 10px 16px;
+    border-radius: 14px;
+    text-align: center;
+    pointer-events: none;
+    background: rgb(10 8 20 / 0.6);
+    border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+    box-shadow: 0 0 30px color-mix(in srgb, var(--c) 35%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    opacity: 0;
+    transition: opacity 0.3s;
+    white-space: nowrap;
+  }
+  #monde-etiquette.visible { opacity: 1; }
+  #monde-etiquette strong { font-family: var(--font-titre); font-size: 1.15rem; color: #fff; }
+  #monde-etiquette span { font-size: 0.85rem; color: color-mix(in srgb, var(--c) 60%, white); }
+
+  /* Le contenu des pages attend que l'île ait reculé pour apparaître. */
+  html.monde-actif #contenu,
+  html.monde-actif .pied {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+  html.monde-actif.contenu-visible #contenu,
+  html.monde-actif.contenu-visible .pied {
+    opacity: 1;
+    transform: none;
+    transition: opacity 1s ease 0.15s, transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s;
+  }
+  .passer-intro {
+    position: fixed;
+    right: clamp(16px, 3vw, 40px);
+    bottom: clamp(16px, 3vw, 40px);
+    z-index: 60;
+    padding: 12px 20px;
+    border-radius: 999px;
+    font: 600 0.85rem var(--font-texte);
+    color: #fff;
+    background: rgb(12 9 24 / 0.6);
+    border: 1px solid rgb(255 255 255 / 0.2);
+    backdrop-filter: blur(10px);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s;
+  }
+  @media (max-width: 640px) {
+    .passer-intro { bottom: auto; top: 84px; padding: 8px 14px; font-size: 0.8rem; }
+  }
+  html.monde-intro .passer-intro { opacity: 1; pointer-events: auto; }
+  /* Pendant le vol d'introduction, on laisse toute la place aux îles. */
+  html.monde-intro .entete { opacity: 0; pointer-events: none; }
+  .entete { transition: opacity 0.8s ease; }
+  @media (prefers-reduced-motion: reduce) {
+    #monde { transition: none; }
+  }
+</style>

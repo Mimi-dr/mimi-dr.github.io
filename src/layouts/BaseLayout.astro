@@ -8,6 +8,7 @@ import SEO from '../components/layout/SEO.astro';
 import Navigation from '../components/layout/Navigation.astro';
 import Footer from '../components/layout/Footer.astro';
 import Chasse from '../components/chasse/Chasse.astro';
+import Monde from '../components/monde/Monde.astro';
 
 interface Props {
   titre: string;
@@ -22,7 +23,7 @@ const { titre, description, bonbon } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#12060e" />
+    <meta name="theme-color" content="#05040b" />
     <SEO titre={titre} description={description} />
     <ClientRouter />
     <!-- Indique tout de suite que JavaScript est actif, pour préparer les animations sans flash. -->
@@ -31,6 +32,7 @@ const { titre, description, bonbon } = Astro.props;
     </script>
   </head>
   <body data-bonbon={bonbon}>
+    <Monde />
     <a href="#contenu" class="lien-evitement">Aller au contenu</a>
     <Navigation />
     <main id="contenu" tabindex="-1" class="outline-none">
