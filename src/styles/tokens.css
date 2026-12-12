@@ -9,13 +9,13 @@
   color-scheme: dark;
 
   /* Fonds et textes */
-  --nuit: #12060e;
-  --nuit-2: #1b0915;
-  --surface: #241020;
-  --surface-2: #2e1529;
-  --texte: #fbeef4;
-  --texte-doux: #c8b1be;
-  --texte-pale: #8f7686;
+  --nuit: #05040b;
+  --nuit-2: rgb(13 10 24 / 0.78);
+  --surface: #110d1e;
+  --surface-2: #1b1630;
+  --texte: #f4f1ff;
+  --texte-doux: #bdb6d2;
+  --texte-pale: #8c86a3;
   --ligne: rgb(255 255 255 / 0.11);
   --ligne-forte: rgb(255 255 255 / 0.22);
   --ombre: 0 24px 60px rgb(0 0 0 / 0.45);
@@ -36,16 +36,16 @@
   --pomme: #8fd133;    --pomme-encre: #c2ea85;
 
   /* Accent par défaut, remplacé sur chaque page */
-  --accent: var(--framboise-encre);
-  --accent-vif: var(--framboise);
-  --sur-accent: #1a0712;
+  --accent: #dcb8ff;
+  --accent-vif: #b25cff;
+  --sur-accent: #0b0716;
 }
 
-/* Une couleur de bonbon par page : elle devient l'accent de cette page */
-[data-bonbon='presentation'] { --accent: var(--corail-encre);  --accent-vif: var(--corail); }
-[data-bonbon='projets']      { --accent: var(--violet-encre);  --accent-vif: var(--violet); }
-[data-bonbon='entreprise']   { --accent: var(--menthe-encre);  --accent-vif: var(--menthe); }
-[data-bonbon='veille']       { --accent: var(--caramel-encre); --accent-vif: var(--caramel); }
-[data-bonbon='competences']  { --accent: var(--rose-encre);    --accent-vif: var(--rose); }
-[data-bonbon='contact']      { --accent: var(--ciel-encre);    --accent-vif: var(--ciel); }
-[data-bonbon='documents']    { --accent: var(--pomme-encre);   --accent-vif: var(--pomme); }
+/* Une couleur par page : celle de son île (voir src/data/iles.ts) */
+[data-bonbon='presentation'] { --accent: #ffb3d6; --accent-vif: #ff5fa8; }
+[data-bonbon='projets']      { --accent: #ff9daa; --accent-vif: #ff3d55; }
+[data-bonbon='competences']  { --accent: #9ef0c3; --accent-vif: #36d98a; }
+[data-bonbon='entreprise']   { --accent: #ffc18f; --accent-vif: #ff8a2b; }
+[data-bonbon='veille']       { --accent: #bdb3ff; --accent-vif: #6f5cff; }
+[data-bonbon='documents']    { --accent: #ffe593; --accent-vif: #ffcf33; }
+[data-bonbon='contact']      { --accent: #9fd3ff; --accent-vif: #33a6ff; }
