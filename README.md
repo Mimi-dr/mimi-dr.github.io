@@ -29,6 +29,7 @@ npm run check    # vérifie les erreurs de code
 - Ma photo : remplace `src/assets/images/photo.jpg` en gardant le même nom.
 - Les captures : tant qu'un projet n'a pas de capture, une couverture est dessinée avec le bonbon de sa catégorie.
   Pour mettre une vraie capture, crée le dossier `src/assets/images/projets/`, ajoutes y l'image, puis ajoute la ligne `capture:` dans le fichier du projet.
+- Les photos du siège (page Entreprise) : dépose tes images dans `src/assets/images/entreprise/`. La galerie apparaît toute seule dès qu'il y a une photo, et les photos sont rangées par ordre alphabétique de leur nom (`01-facade.jpg`, `02-accueil.jpg`...).
 - Les PDF : remplace les fichiers de `public/documents/` en gardant les mêmes noms.
 
 Les images sont dans `src/assets/` et pas dans `public/`, car Astro n'optimise que les images de `src/`.

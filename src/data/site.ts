@@ -116,16 +116,18 @@ export const documents = [
     description: 'Mon parcours et mes expériences sur une page.',
     fichier: '/documents/cv.pdf',
   },
-  {
-    id: 'fiche',
-    titre: 'Fiche de compétences BTS SIO',
-    description: 'Le détail des compétences travaillées pendant ma formation.',
-    fichier: '/documents/fiche_competences.pdf',
-  },
+  // À REMETTRE quand tu auras ta fiche de compétences : dépose le PDF dans
+  // public/documents/fiche_competences.pdf puis enlève les // des 6 lignes suivantes.
+  // {
+  //   id: 'fiche',
+  //   titre: 'Fiche de compétences BTS SIO',
+  //   description: 'Le détail des compétences travaillées pendant ma formation.',
+  //   fichier: '/documents/fiche_competences.pdf',
+  // },
   {
     id: 'e5',
     titre: 'Tableau de synthèse E5',
-    description: "Le tableau de synthèse de mes réalisations pour l'épreuve E5.",
+    description: "Mes réalisations en formation et en entreprise, reliées aux compétences du BTS SIO pour l'épreuve E5.",
     fichier: '/documents/tableau_synthese_e5.pdf',
   },
 ];
@@ -147,6 +149,9 @@ export const entreprise = {
     'Power BI', 'DAX', 'Power Query', 'Snowflake', 'DBeaver', 'Talend',
     'DB2', 'Microsoft Fabric', 'Git', 'Jira', 'Notion',
   ],
+  // Photos du siège : dépose tes images (jpg, png ou webp) dans src/assets/images/entreprise/.
+  // La galerie apparaît toute seule dès qu'il y a au moins une photo.
+  photosLegende: 'Le siège de PROSOL à Chaponnay',
   apprentissages: [
     "L'alternance m'apprend à travailler sur de vrais besoins métier : comprendre ce qu'une équipe attend d'un chiffre avant de construire un rapport.",
     "Je progresse sur la modélisation, la qualité des données et la recette. J'apprends aussi à documenter et à versionner mon travail pour qu'il reste compréhensible par toute l'équipe.",

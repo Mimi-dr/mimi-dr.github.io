@@ -3,7 +3,16 @@ import { getCollection } from 'astro:content';
 import PageLayout from '../layouts/PageLayout.astro';
 import CarteProjet from '../components/sections/CarteProjet.astro';
 import BonbonDore from '../components/chasse/BonbonDore.astro';
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import { entreprise } from '../data/site';
+
+// Toutes les photos du dossier src/assets/images/entreprise/, par ordre alphabétique.
+const fichiersPhotos = import.meta.glob<{ default: ImageMetadata }>(
+  '../assets/images/entreprise/*.{jpg,jpeg,png,webp,avif}',
+  { eager: true },
+);
+const photos = Object.keys(fichiersPhotos).sort().map((k) => fichiersPhotos[k].default);
 
 const missions = (await getCollection('projets', (p) => p.data.entreprise)).sort(
   (a, b) => b.data.ordre - a.data.ordre,
@@ -35,6 +44,23 @@ const missions = (await getCollection('projets', (p) => p.data.entreprise)).sort
       {entreprise.presentation.map((p, i) => <p class:list={[i === 0 ? 'chapeau !text-texte' : 'doux']} data-apparition>{p}</p>)}
     </div>
   </section>
+
+  {photos.length > 0 && (
+    <section class="section-serree" aria-labelledby="t-siege">
+      <div class="tete-section">
+        <span class="label">Le siège</span>
+        <span class="label nu attenue">Chaponnay, Rhône</span>
+      </div>
+      <h2 id="t-siege" class="sr-only">{entreprise.photosLegende}</h2>
+      <ul class:list={['galerie', photos.length === 1 && 'une']}>
+        {photos.map((photo, i) => (
+          <li data-apparition>
+            <Image src={photo} alt={`${entreprise.photosLegende}, photo ${i + 1}`} width={1200} class="photo" />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
 
   <section class="section-serree" aria-labelledby="t-service">
     <div class="tete-section"><span class="label">Mon service</span></div>
@@ -110,6 +136,20 @@ const missions = (await getCollection('projets', (p) => p.data.entreprise)).sort
     letter-spacing: -0.02em;
   }
   .equipes .n { font-family: var(--font-mono); font-size: 0.75rem; color: var(--texte-pale); }
+  .galerie { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .galerie.une { grid-template-columns: 1fr; }
+  .galerie li:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+  .galerie :global(.photo) {
+    width: 100%;
+    height: 100%;
+    max-height: 520px;
+    object-fit: cover;
+    border: 1px solid var(--ligne);
+    border-radius: 22px;
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .galerie li { overflow: hidden; border-radius: 22px; }
+  .galerie li:hover :global(.photo) { transform: scale(1.03); }
   .missions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
   .outils { display: flex; flex-wrap: wrap; gap: 10px; }
   .outils li:not(.cachette) {
@@ -129,5 +169,5 @@ const missions = (await getCollection('projets', (p) => p.data.entreprise)).sort
     .chiffres { grid-template-columns: 1fr 1fr; row-gap: 28px; }
     .chiffres div:nth-child(3) { padding-left: 0; border-left: 0; }
   }
-  @media (max-width: 48rem) { .deux { grid-template-columns: 1fr; } }
+  @media (max-width: 48rem) { .deux, .galerie { grid-template-columns: 1fr; } }
 </style>

@@ -7,11 +7,11 @@ import { documents } from '../data/site';
 
 <PageLayout
   titre="Documents"
-  description="Les documents de Myriam DRISS à consulter et télécharger : CV, fiche de compétences BTS SIO et tableau de synthèse E5."
+  description="Les documents de Myriam DRISS à consulter et télécharger : CV et tableau de synthèse E5 du BTS SIO."
   bonbon="documents"
   intro="Mon CV et mes dossiers du BTS, à consulter ici ou à télécharger."
 >
-  <nav class="sommaire section-serree !pb-0" aria-label="Sommaire des documents">
+  <nav class="sommaire section-serree !pb-0" aria-label="Sommaire des documents" style={`--colonnes: ${documents.length}`}>
     <ol>
       {documents.map((d, i) => (
         <li>
@@ -41,7 +41,7 @@ import { documents } from '../data/site';
 </PageLayout>
 
 <style>
-  .sommaire ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .sommaire ol { display: grid; grid-template-columns: repeat(var(--colonnes, 3), 1fr); gap: 16px; }
   .sommaire a {
     display: grid;
     gap: 32px;
