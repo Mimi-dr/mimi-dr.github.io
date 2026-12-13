@@ -80,7 +80,7 @@ const missions = (await getCollection('projets', (p) => p.data.entreprise)).sort
   <section class="section-serree" aria-labelledby="t-missions">
     <div class="tete-section">
       <span class="label">Mes missions</span>
-      <span class="label nu attenue">Sans aucune donnée réelle</span>
+      <span class="label nu attenue">Captures floutées</span>
     </div>
     <h2 id="t-missions" class="titre-l mb-10">Ce que je construis.</h2>
     <ul class="missions">
@@ -88,7 +88,7 @@ const missions = (await getCollection('projets', (p) => p.data.entreprise)).sort
         <li data-apparition><CarteProjet projet={m} numero={String(i + 1).padStart(2, '0')} /></li>
       ))}
     </ul>
-    <p class="mt-5 text-sm doux">Ces projets sont présentés sans aucune donnée réelle de l'entreprise.</p>
+    <p class="mt-5 text-sm doux">Sur les captures de ces projets, tous les noms et tous les chiffres sont floutés : aucune donnée réelle de l'entreprise n'est visible.</p>
   </section>
 
   <section class="section-serree" aria-labelledby="t-env">

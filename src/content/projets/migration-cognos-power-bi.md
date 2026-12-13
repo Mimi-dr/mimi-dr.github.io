@@ -1,9 +1,20 @@
 ---
 titre: Migration Cognos vers Power BI
-description: Projet d'entreprise, sans données réelles. Analyse de rapports, cartographie DB2 vers Snowflake, vues GOLD, mesures DAX, recette et maquettes.
+description: Projet d'entreprise, captures floutées. Analyse de rapports, cartographie DB2 vers Snowflake, vues GOLD, mesures DAX, recette et maquettes.
 categories: [Data et BI]
 technologies: [Power BI, DAX, Cognos, DB2, Snowflake]
 ordre: 9
+capture: ../../assets/images/projets/cognos/rh-02.png
+captures:
+  - ../../assets/images/projets/cognos/rh-02.png
+  - ../../assets/images/projets/cognos/rh-04.png
+  - ../../assets/images/projets/cognos/rh-01.png
+  - ../../assets/images/projets/cognos/rp-03.png
+  - ../../assets/images/projets/cognos/rp-04.png
+  - ../../assets/images/projets/cognos/rp-06.png
+  - ../../assets/images/projets/cognos/rp-05.png
+  - ../../assets/images/projets/cognos/sql-01.png
+  - ../../assets/images/projets/cognos/sql-03.png
 noteCode: Projet d'entreprise, code non public
 entreprise: true
 competencesBTS:
@@ -14,7 +25,7 @@ competencesBTS:
 
 ## Contexte
 
-Ce projet a été réalisé pendant mon alternance. Il est présenté sans aucune donnée réelle de l'entreprise.
+Ce projet a été réalisé pendant mon alternance. Sur les captures, tous les noms et tous les chiffres sont floutés : on voit la mise en page des rapports, sans aucune donnée réelle de l'entreprise.
 
 ## Objectifs
 

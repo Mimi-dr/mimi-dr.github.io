@@ -38,7 +38,7 @@ const n = (x: number) => String(x).padStart(2, '0');
       <p class="label">Fiche technique</p>
       <dl>
         <div><dt>Catégorie</dt><dd>{data.categories.join(', ')}</dd></div>
-        {data.entreprise && <div><dt>Cadre</dt><dd>Alternance, présenté sans données réelles</dd></div>}
+        {data.entreprise && <div><dt>Cadre</dt><dd>Alternance, sans donnée réelle visible</dd></div>}
         <div>
           <dt>Technologies</dt>
           <dd><ul class="flex flex-wrap gap-1.5">{data.technologies.map((t) => <li class="puce">{t}</li>)}</ul></dd>
