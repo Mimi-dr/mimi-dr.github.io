@@ -1,7 +1,7 @@
 ---
-// L'univers 3D derrière tout le site. Il reste en place quand on change de page (transition:persist).
-// On regarde ici quels vrais modèles 3D sont présents dans public/iles/ :
-// les îles sans modèle sont dessinées en version provisoire.
+// L'univers 3D derrière tout le site, le préchargement et le curseur.
+// Ils restent en place quand on change de page (transition:persist).
+// On regarde ici quels vrais modèles 3D sont présents dans public/iles/.
 import fs from 'node:fs';
 import path from 'node:path';
 import { toutesLesIles } from '../../data/iles';
@@ -12,20 +12,100 @@ const modeles = toutesLesIles
 ---
 
 <div id="monde" transition:persist="monde" data-modeles={JSON.stringify(modeles)} aria-hidden="true">
-  <div class="monde-halo"></div>
   <canvas id="monde-canvas"></canvas>
 </div>
-<button type="button" class="passer-intro" data-passer-intro transition:persist="passer-intro">Passer l'intro →</button>
-<div id="monde-etiquette" transition:persist="monde-etiquette" aria-hidden="true">
-  <strong data-nom></strong>
-  <span data-detail></span>
+
+<div id="prechargement" transition:persist="prechargement" aria-hidden="true">
+  <div class="pc-haut">
+    <span>Myriam Driss</span>
+    <span>Portfolio</span>
+  </div>
+  <p class="pc-phrase">Un archipel <em>sucré</em> se prépare</p>
+  <div class="pc-bas">
+    <span class="pc-ligne"><i data-pc-barre></i></span>
+    <span class="pc-chiffre"><span data-pc-chiffre>0</span></span>
+  </div>
+</div>
+
+<button type="button" class="passer-intro" data-passer-intro transition:persist="passer-intro">Passer l'intro</button>
+
+<div id="curseur" transition:persist="curseur" aria-hidden="true">
+  <span class="c-anneau"><span class="c-texte">Explorer</span></span>
+  <span class="c-point"></span>
 </div>
 
 <script>
+  import { gsap } from 'gsap';
   import '../../scripts/monde/monde';
+
+  // ---------- Préchargement : un compteur qui suit le vrai téléchargement des îles ----------
+  const pc = document.getElementById('prechargement')!;
+  const chiffre = pc.querySelector<HTMLElement>('[data-pc-chiffre]')!;
+  const barre = pc.querySelector<HTMLElement>('[data-pc-barre]')!;
+  const affiche = { v: 0 };
+  let cible = 0;
+  let ferme = false;
+  const maj = () => {
+    chiffre.textContent = String(Math.round(affiche.v));
+    barre.style.transform = `scaleX(${affiche.v / 100})`;
+  };
+  const fermer = () => {
+    if (ferme) return;
+    ferme = true;
+    gsap
+      .timeline()
+      .to(pc.querySelectorAll('.pc-haut, .pc-phrase, .pc-bas'), { opacity: 0, y: -20, duration: 0.6, stagger: 0.05, ease: 'power3.in' })
+      .to(pc, { clipPath: 'inset(0 0 100% 0)', duration: 1.1, ease: 'expo.inOut' }, '-=0.15')
+      .add(() => (pc.style.display = 'none'));
+  };
+  document.addEventListener('monde:progression', (e) => {
+    cible = Math.max(cible, (e as CustomEvent<number>).detail * 100);
+    gsap.to(affiche, {
+      v: cible,
+      duration: 0.8,
+      ease: 'power2.out',
+      onUpdate: maj,
+      onComplete: () => cible >= 100 && affiche.v >= 99.5 && fermer(),
+    });
+  });
+  setTimeout(fermer, 15000);
+
+  // ---------- Curseur : un point précis et un anneau qui le suit avec douceur ----------
+  const curseur = document.getElementById('curseur')!;
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.documentElement.classList.add('avec-curseur');
+    const anneau = curseur.querySelector<HTMLElement>('.c-anneau')!;
+    const point = curseur.querySelector<HTMLElement>('.c-point')!;
+    const ax = gsap.quickTo(anneau, 'x', { duration: 0.55, ease: 'power3.out' });
+    const ay = gsap.quickTo(anneau, 'y', { duration: 0.55, ease: 'power3.out' });
+    const px = gsap.quickTo(point, 'x', { duration: 0.08 });
+    const py = gsap.quickTo(point, 'y', { duration: 0.08 });
+    addEventListener('pointermove', (e) => {
+      ax(e.clientX);
+      ay(e.clientY);
+      px(e.clientX);
+      py(e.clientY);
+      curseur.classList.add('visible');
+    });
+    document.addEventListener('pointerleave', () => curseur.classList.remove('visible'));
+    document.addEventListener('pointerover', (e) => {
+      const lien = (e.target as Element).closest('a, button, [role="button"], label, input, select, textarea');
+      curseur.classList.toggle('sur-lien', !!lien);
+    });
+    document.addEventListener('monde:survol', (e) => {
+      const id = (e as CustomEvent<string | null>).detail;
+      curseur.classList.toggle('sur-ile', !!id);
+    });
+    document.addEventListener('astro:after-swap', () => curseur.classList.remove('sur-lien', 'sur-ile'));
+  }
 </script>
 
 <style is:global>
+  /* Les transitions sont jouées par l'univers 3D : pas de fondu d'image figée du navigateur. */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+
   @property --halo {
     syntax: '<color>';
     inherits: true;
@@ -35,92 +115,167 @@ const modeles = toutesLesIles
     position: fixed;
     inset: 0;
     z-index: 0;
+    background: #04030a;
     pointer-events: none;
-    background:
-      radial-gradient(ellipse 70% 55% at 50% 45%, color-mix(in srgb, var(--halo) 16%, transparent), transparent 70%),
-      radial-gradient(ellipse at 50% 120%, #140b26 0%, transparent 60%),
-      #05040b;
-    transition: --halo 1.6s ease;
   }
-  #monde.cliquable { pointer-events: auto; }
-  .monde-halo {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--halo) 22%, transparent) 0, transparent 38%);
-    filter: blur(20px);
-    opacity: 0.9;
-  }
-  #monde-canvas {
-    position: absolute;
-    inset: 0;
+  #monde.cliquable { cursor: pointer; }
+  #monde canvas {
+    display: block;
     width: 100%;
     height: 100%;
-    display: block;
+    pointer-events: auto;
   }
-  /* Le nom de l'île survolée sur l'accueil */
-  #monde-etiquette {
-    --c: #fff;
-    position: fixed;
-    left: 0;
-    top: 0;
-    z-index: 40;
-    display: grid;
-    gap: 2px;
-    padding: 10px 16px;
-    border-radius: 14px;
-    text-align: center;
-    pointer-events: none;
-    background: rgb(10 8 20 / 0.6);
-    border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
-    box-shadow: 0 0 30px color-mix(in srgb, var(--c) 35%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    opacity: 0;
-    transition: opacity 0.3s;
-    white-space: nowrap;
+  html.sans-monde #monde {
+    background:
+      radial-gradient(60% 50% at 70% 35%, color-mix(in srgb, var(--accent-vif) 22%, transparent), transparent 70%),
+      #04030a;
   }
-  #monde-etiquette.visible { opacity: 1; }
-  #monde-etiquette strong { font-family: var(--font-titre); font-size: 1.15rem; color: #fff; }
-  #monde-etiquette span { font-size: 0.85rem; color: color-mix(in srgb, var(--c) 60%, white); }
+  html.sans-monde #monde canvas { display: none; }
 
-  /* Le contenu des pages attend que l'île ait reculé pour apparaître. */
-  html.monde-actif #contenu,
-  html.monde-actif .pied {
-    opacity: 0;
-    transform: translateY(28px);
-    transition: opacity 0.45s ease, transform 0.45s ease;
+  /* Le contenu reste caché tant que l'île n'a pas fait son entrée. */
+  html.js:not(.contenu-visible) #contenu,
+  html.js:not(.contenu-visible) .pied,
+  html.js:not(.contenu-visible) .entete,
+  html.monde-actif:not(.contenu-visible) #contenu,
+  html.monde-actif:not(.contenu-visible) .pied { opacity: 0; }
+  html.monde-intro .entete { pointer-events: none; }
+
+  /* ---------- Préchargement ---------- */
+  #prechargement {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: clamp(20px, 3vw, 40px);
+    background: #04030a;
+    color: var(--texte);
+    clip-path: inset(0 0 0 0);
   }
-  html.monde-actif.contenu-visible #contenu,
-  html.monde-actif.contenu-visible .pied {
-    opacity: 1;
-    transform: none;
-    transition: opacity 1s ease 0.15s, transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s;
+  .pc-haut {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--texte-doux);
   }
+  .pc-phrase {
+    align-self: center;
+    justify-self: center;
+    font-family: var(--font-titre);
+    font-size: clamp(1.8rem, 4vw, 3.4rem);
+    letter-spacing: -0.02em;
+    color: var(--texte-doux);
+  }
+  .pc-phrase em { color: var(--texte); }
+  .pc-bas {
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+  }
+  .pc-ligne {
+    flex: 1;
+    height: 1px;
+    margin-bottom: 0.9em;
+    background: rgb(255 255 255 / 0.12);
+    overflow: hidden;
+  }
+  .pc-ligne i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #ff5fa8, #ff8a2b, #ffcf33, #36d98a, #33a6ff, #6f5cff, #b25cff);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .pc-chiffre {
+    font-family: var(--font-titre);
+    font-size: clamp(4rem, 12vw, 10rem);
+    line-height: 0.8;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    min-width: 2.2ch;
+    text-align: right;
+  }
+
+  /* ---------- Passer l'intro ---------- */
   .passer-intro {
     position: fixed;
-    right: clamp(16px, 3vw, 40px);
-    bottom: clamp(16px, 3vw, 40px);
+    left: 50%;
+    bottom: clamp(20px, 4vh, 40px);
     z-index: 60;
-    padding: 12px 20px;
-    border-radius: 999px;
-    font: 600 0.85rem var(--font-texte);
-    color: #fff;
-    background: rgb(12 9 24 / 0.6);
-    border: 1px solid rgb(255 255 255 / 0.2);
-    backdrop-filter: blur(10px);
+    translate: -50% 0;
+    padding: 12px 22px;
+    border-radius: 99px;
+    font: 500 0.85rem var(--font-texte);
+    color: var(--texte);
+    background: rgb(255 255 255 / 0.06);
+    border: 1px solid rgb(255 255 255 / 0.16);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     cursor: pointer;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.5s;
+    transition: opacity 0.6s, background 0.3s;
   }
-  @media (max-width: 640px) {
-    .passer-intro { bottom: auto; top: 84px; padding: 8px 14px; font-size: 0.8rem; }
+  .passer-intro:hover { background: rgb(255 255 255 / 0.12); }
+  html.monde-intro .passer-intro { opacity: 1; pointer-events: auto; transition-delay: 1.2s; }
+
+  /* ---------- Curseur ---------- */
+  #curseur { display: none; }
+  html.avec-curseur #curseur {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    pointer-events: none;
   }
-  html.monde-intro .passer-intro { opacity: 1; pointer-events: auto; }
-  /* Pendant le vol d'introduction, on laisse toute la place aux îles. */
-  html.monde-intro .entete { opacity: 0; pointer-events: none; }
-  .entete { transition: opacity 0.8s ease; }
-  @media (prefers-reduced-motion: reduce) {
-    #monde { transition: none; }
+  html.avec-curseur, html.avec-curseur a, html.avec-curseur button, html.avec-curseur #monde.cliquable { cursor: none; }
+  .c-point, .c-anneau {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.3s;
   }
+  #curseur.visible .c-point, #curseur.visible .c-anneau { opacity: 1; }
+  .c-point {
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    background: #fff;
+  }
+  .c-anneau {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    margin: -19px 0 0 -19px;
+    border: 1px solid rgb(255 255 255 / 0.45);
+    transition: opacity 0.3s, width 0.5s cubic-bezier(0.2, 0.9, 0.2, 1), height 0.5s cubic-bezier(0.2, 0.9, 0.2, 1),
+      margin 0.5s cubic-bezier(0.2, 0.9, 0.2, 1), background 0.4s, border-color 0.4s;
+  }
+  .c-texte {
+    font: 500 0.72rem var(--font-texte);
+    letter-spacing: 0.04em;
+    color: #0b0716;
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.3s, transform 0.4s;
+  }
+  #curseur.sur-lien .c-anneau {
+    width: 64px;
+    height: 64px;
+    margin: -32px 0 0 -32px;
+    border-color: rgb(255 255 255 / 0.8);
+    background: rgb(255 255 255 / 0.06);
+  }
+  #curseur.sur-ile .c-anneau {
+    width: 96px;
+    height: 96px;
+    margin: -48px 0 0 -48px;
+    border-color: transparent;
+    background: #fff;
+  }
+  #curseur.sur-ile .c-texte { opacity: 1; transform: none; }
+  #curseur.sur-ile .c-point { opacity: 0; }
 </style>

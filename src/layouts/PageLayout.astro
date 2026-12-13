@@ -1,7 +1,8 @@
 ---
-// Mise en page des pages intérieures. L'île de la page vit dans l'univers 3D (derrière) :
-// elle apparaît, recule, puis ce contenu s'affiche. En bas, le lien vers l'île suivante
-// déclenche la rotation de l'île.
+// Mise en page des pages intérieures.
+// Le haut de page occupe tout l'écran : l'île (dans l'univers 3D, derrière) et un très grand titre.
+// En faisant défiler, l'île s'éloigne en arrière-plan et le contenu passe devant.
+// En bas, le lien vers l'île suivante déclenche la bascule de l'île.
 import BaseLayout from './BaseLayout.astro';
 import { iles } from '../data/iles';
 
@@ -21,105 +22,188 @@ const num = (i: number) => String(i + 1).padStart(2, '0');
 ---
 
 <BaseLayout titre={`${titre} | Myriam DRISS`} description={description} bonbon={bonbon}>
-  <header class="tete-page conteneur">
-    <div class="ligne-haut">
-      <p class="label">{surTitre ?? `Île ${num(index)} / ${ile.nom}`}</p>
-      <p class="label nu attenue">{num(index)} / {String(iles.length).padStart(2, '0')}</p>
+  <header class="heros">
+    <p class="heros-ile" data-hero>
+      <span class="pastille" aria-hidden="true"></span>
+      {surTitre ?? `Île ${num(index)}`}<span class="sur"> sur {iles.length}</span>
+    </p>
+    <div class="heros-bas">
+      <h1 class="heros-titre" data-split>{h1 ?? titre}</h1>
+      <div class="heros-cote">
+        {intro && <p class="heros-intro" data-hero>{intro}</p>}
+        <p class="defiler" data-hero aria-hidden="true"><span class="trait"></span>Faire défiler</p>
+      </div>
     </div>
-    <h1 class="titre-geant">{h1 ?? titre}<span class="point">.</span></h1>
-    {intro && <p class="chapeau mt-6">{intro}</p>}
   </header>
 
-  <div class="conteneur">
+  <div class="corps conteneur">
     <slot />
   </div>
 
-  <nav class="suivante conteneur" aria-label="Île suivante">
-    <a href={suivante.href} style={`--c:${suivante.couleur}`}>
-      <span class="label nu">Île suivante / {num((index + 1) % iles.length)}</span>
-      <span class="nom">{suivante.nom} <span class="fl" aria-hidden="true">→</span></span>
-      <span class="detail">{suivante.detail}</span>
-      <span class="orbe" aria-hidden="true"></span>
+  <nav class="suivante" aria-label="Île suivante" style={`--c:${suivante.couleur}`}>
+    <a href={suivante.href} class="suivante-lien">
+      <span class="suivante-haut">
+        <span>Île suivante</span>
+        <span>{num((index + 1) % iles.length)} / {String(iles.length).padStart(2, '0')}</span>
+      </span>
+      <span class="suivante-nom">{suivante.nom}</span>
+      <span class="suivante-bas">
+        <span>{suivante.detail}</span>
+        <span class="suivante-fleche" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+        </span>
+      </span>
     </a>
-    <a href="/" class="retour">← Revenir à l'archipel</a>
+    <a href="/" class="retour">Revenir à l'archipel</a>
   </nav>
 </BaseLayout>
 
 <style>
-  .tete-page {
+  .heros {
     position: relative;
-    padding-top: clamp(28px, 5vw, 64px);
-    padding-bottom: clamp(32px, 5vw, 72px);
+    min-height: 100svh;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    padding: clamp(96px, 14vh, 140px) clamp(16px, 3.5vw, 48px) clamp(28px, 5vh, 56px);
+    pointer-events: none;
   }
-  .ligne-haut {
+  .heros a { pointer-events: auto; }
+  .heros-ile {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    align-self: start;
+    font-size: 0.85rem;
+    color: var(--texte-doux);
+  }
+  .heros-ile .sur { color: var(--texte-pale); }
+  .pastille {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-vif);
+    box-shadow: 0 0 14px var(--accent-vif), 0 0 4px var(--accent-vif);
+  }
+  .heros-bas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(18px, 3vw, 32px);
+  }
+  .heros-titre {
+    font-size: clamp(4rem, 11vw, 12rem);
+    line-height: 0.84;
+    letter-spacing: -0.04em;
+    max-width: 9ch;
+    text-shadow: 0 0 60px rgb(4 3 10 / 0.5);
+  }
+  .heros-cote {
     display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
     justify-content: space-between;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--ligne);
-    margin-bottom: clamp(24px, 4vw, 48px);
+    gap: 20px 48px;
+    padding-top: 22px;
+    border-top: 1px solid rgb(255 255 255 / 0.12);
   }
-  /* Le titre reste à gauche : l'île est rangée à droite, derrière. */
-  .titre-geant {
-    max-width: 11ch;
-    overflow-wrap: anywhere;
-    hyphens: auto;
-    text-shadow: 0 0 60px color-mix(in srgb, var(--accent-vif) 35%, transparent);
+  .heros-intro {
+    max-width: 34rem;
+    font-size: clamp(1.05rem, 1.35vw, 1.25rem);
+    line-height: 1.5;
+    color: var(--texte-doux);
   }
-  .chapeau { max-width: 40rem; }
-  .point { color: var(--accent-vif); }
+  .defiler {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.8rem;
+    color: var(--texte-pale);
+  }
+  .trait {
+    position: relative;
+    width: 48px;
+    height: 1px;
+    background: rgb(255 255 255 / 0.15);
+    overflow: hidden;
+  }
+  .trait::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    animation: trait 2.4s cubic-bezier(0.7, 0, 0.2, 1) infinite;
+  }
+  @keyframes trait {
+    0% { transform: translateX(-100%); }
+    60%, 100% { transform: translateX(100%); }
+  }
 
-  .suivante { padding-top: clamp(64px, 9vw, 128px); padding-bottom: 8px; }
-  .suivante a:first-child {
+  .corps { padding-top: clamp(40px, 8vw, 120px); }
+
+  /* ---------- Île suivante ---------- */
+  .suivante {
+    position: relative;
+    margin-top: clamp(60px, 10vw, 140px);
+    padding: 0 clamp(16px, 3.5vw, 48px) clamp(40px, 6vw, 80px);
+  }
+  .suivante-lien {
     position: relative;
     display: grid;
-    gap: 10px;
-    padding: clamp(28px, 4vw, 48px) clamp(20px, 3vw, 40px);
-    border: 1px solid var(--ligne);
-    border-radius: 28px;
+    gap: clamp(12px, 2vw, 24px);
+    padding: clamp(28px, 4vw, 56px) 0;
+    border-top: 1px solid rgb(255 255 255 / 0.12);
+    border-bottom: 1px solid rgb(255 255 255 / 0.12);
     overflow: hidden;
-    background:
-      radial-gradient(60% 120% at 100% 50%, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%),
-      var(--nuit-2);
-    transition: border-color 0.4s;
   }
-  .suivante a:first-child:hover { border-color: color-mix(in srgb, var(--c) 60%, transparent); }
-  .suivante .nom {
-    font-family: var(--font-titre);
-    font-size: clamp(2.6rem, 8vw, 7rem);
-    font-weight: 700;
-    font-stretch: 88%;
-    line-height: 0.95;
-    letter-spacing: -0.05em;
-    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .suivante .detail { color: var(--texte-doux); }
-  .suivante .fl { display: inline-block; color: var(--c); transition: transform 0.4s; }
-  .suivante a:first-child:hover .nom { transform: translateX(12px); }
-  .suivante a:first-child:hover .fl { transform: translateX(12px); }
-  .orbe {
+  .suivante-lien::before {
+    content: '';
     position: absolute;
-    right: clamp(20px, 5vw, 80px);
-    top: 50%;
-    width: clamp(70px, 10vw, 140px);
-    aspect-ratio: 1;
-    translate: 0 -50%;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #fff 0 6%, var(--c) 30%, color-mix(in srgb, var(--c) 30%, #05040b) 75%);
-    box-shadow: 0 0 60px color-mix(in srgb, var(--c) 70%, transparent), 0 0 140px color-mix(in srgb, var(--c) 35%, transparent);
-    transition: transform 0.8s cubic-bezier(0.3, 1.4, 0.5, 1);
+    inset: 0;
+    background: radial-gradient(60% 120% at 50% 100%, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.8s;
   }
-  .suivante a:first-child:hover .orbe { transform: rotate(180deg) scale(1.1); }
+  .suivante-lien:hover::before { opacity: 1; }
+  .suivante-haut, .suivante-bas {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 0.85rem;
+    color: var(--texte-pale);
+  }
+  .suivante-bas { align-items: center; color: var(--texte-doux); }
+  .suivante-nom {
+    position: relative;
+    font-family: var(--font-titre);
+    font-size: clamp(3.6rem, 12vw, 12rem);
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    transition: color 0.6s, transform 0.9s cubic-bezier(0.2, 0.9, 0.2, 1), font-style 0s;
+  }
+  .suivante-lien:hover .suivante-nom { color: var(--c); font-style: italic; transform: translateX(clamp(8px, 2vw, 32px)); }
+  .suivante-fleche {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 1px solid rgb(255 255 255 / 0.2);
+    transition: background 0.5s, color 0.5s, border-color 0.5s, transform 0.6s cubic-bezier(0.2, 0.9, 0.2, 1);
+  }
+  .suivante-lien:hover .suivante-fleche { background: var(--c); border-color: var(--c); color: #0b0716; transform: rotate(-45deg); }
   .retour {
     display: inline-block;
-    margin-top: 20px;
+    margin-top: 24px;
+    font-size: 0.9rem;
     color: var(--texte-doux);
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    border-bottom: 1px solid rgb(255 255 255 / 0.2);
+    padding-bottom: 2px;
+    transition: color 0.3s, border-color 0.3s;
   }
-  .retour:hover { color: var(--accent); }
-  @media (max-width: 640px) {
-    .orbe { display: none; }
+  .retour:hover { color: var(--texte); border-color: var(--accent); }
+
+  @media (max-width: 899px) and (orientation: portrait) {
+    .heros { grid-template-rows: 1fr auto; padding-top: 52vh; }
+    .heros-ile { position: absolute; top: 96px; left: clamp(16px, 3.5vw, 48px); }
   }
 </style>

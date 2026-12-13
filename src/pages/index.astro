@@ -1,7 +1,7 @@
 ---
 // L'ACCUEIL : l'archipel. Les îles sont dans l'univers 3D (derrière cette page) :
-// après le vol d'introduction, elles forment un cercle qui tourne et on clique sur une île pour la visiter.
-// Ici, il n'y a que le texte posé par-dessus et la liste des îles (pratique au clavier et sur téléphone).
+// on descend à travers les nuages, les îles se lèvent et tournent lentement en cercle.
+// Survoler une île (ou son nom dans la liste) la met en valeur ; un clic fait voyager jusqu'à elle.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { iles } from '../data/iles';
 import { profil } from '../data/site';
@@ -12,128 +12,174 @@ import { profil } from '../data/site';
   description="Portfolio de Myriam DRISS, apprentie Data BI Analyst et étudiante en BTS SIO SLAM dans la région lyonnaise. Un archipel d'îles flottantes à explorer."
 >
   <section class="accueil" aria-labelledby="t-nom">
-    <div class="haut">
-      <p class="label">Portfolio 2026 · {profil.localisation}</p>
-      <h1 id="t-nom" class="nom">Myriam <span>Driss</span></h1>
-      <p class="role">{profil.titre}</p>
-    </div>
+    <p class="intro" data-hero>
+      {profil.titre.replace(' | ', ', ')}.<br />
+      <span>{profil.localisation}. Choisis une île pour commencer le voyage.</span>
+    </p>
+
+    <p class="survol" aria-hidden="true" data-survol>
+      <span class="survol-nom" data-survol-nom></span>
+      <span class="survol-detail" data-survol-detail></span>
+    </p>
 
     <div class="bas">
-      <p class="consigne">
-        <span class="souris" aria-hidden="true"></span>
-        Choisis une île pour l'explorer
-      </p>
-      <nav aria-label="Les îles de l'archipel">
-        <ul class="iles">
-          {iles.map((ile) => (
+      <h1 id="t-nom" class="nom" data-split>Myriam <em>Driss</em></h1>
+      <nav aria-label="Les îles de l'archipel" data-hero>
+        <ol class="liste">
+          {iles.map((ile, i) => (
             <li>
-              <a href={ile.href} style={`--c:${ile.couleur}`}>
-                <span class="pastille" aria-hidden="true"></span>
-                {ile.nom}
+              <a href={ile.href} data-ile={ile.id} data-nom={ile.nom} data-detail={ile.detail} style={`--c:${ile.couleur}`}>
+                <span class="n">{String(i + 1).padStart(2, '0')}</span>
+                <span class="t">{ile.nom}</span>
               </a>
             </li>
           ))}
-        </ul>
+        </ol>
       </nav>
     </div>
   </section>
 </BaseLayout>
 
+<script>
+  // Lien entre la liste et les îles 3D : survoler un nom met l'île en valeur, et inversement.
+  function initialiser() {
+    const liens = [...document.querySelectorAll<HTMLAnchorElement>('.liste a[data-ile]')];
+    const bloc = document.querySelector<HTMLElement>('[data-survol]');
+    const nom = document.querySelector<HTMLElement>('[data-survol-nom]');
+    const detail = document.querySelector<HTMLElement>('[data-survol-detail]');
+    if (!liens.length || !bloc || !nom || !detail) return;
+    const viser = (id: string | null) => document.dispatchEvent(new CustomEvent('monde:viser', { detail: id }));
+    liens.forEach((a) => {
+      a.addEventListener('pointerenter', () => viser(a.dataset.ile!));
+      a.addEventListener('focus', () => viser(a.dataset.ile!));
+      a.addEventListener('pointerleave', () => viser(null));
+      a.addEventListener('blur', () => viser(null));
+    });
+    const surSurvol = (e: Event) => {
+      const id = (e as CustomEvent<string | null>).detail;
+      const a = liens.find((l) => l.dataset.ile === id);
+      liens.forEach((l) => l.classList.toggle('vise', l === a));
+      document.querySelector('.liste')?.classList.toggle('une-visee', !!a);
+      if (a) {
+        nom.textContent = a.dataset.nom!;
+        detail.textContent = a.dataset.detail!;
+        bloc.style.setProperty('--c', a.style.getPropertyValue('--c'));
+      }
+      bloc.classList.toggle('visible', !!a);
+    };
+    document.addEventListener('monde:survol', surSurvol);
+    document.addEventListener('astro:before-swap', () => document.removeEventListener('monde:survol', surSurvol), { once: true });
+  }
+  document.addEventListener('astro:page-load', initialiser);
+</script>
+
 <style>
   :global(html.monde-accueil) { overflow: hidden; }
   :global(html.monde-accueil .pied) { display: none; }
-  /* Le texte de l'accueil laisse passer les clics vers les îles 3D (sauf les liens). */
+  /* Le texte laisse passer les clics vers les îles 3D (sauf les liens). */
   :global(html.monde-accueil #contenu) { pointer-events: none; }
   .accueil {
     position: relative;
-    height: calc(100dvh - 76px);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
+    height: 100svh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: clamp(92px, 13vh, 130px) clamp(16px, 3.5vw, 48px) clamp(20px, 4vh, 40px);
+  }
+  .intro {
+    max-width: 24rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--texte);
+  }
+  .intro span { color: var(--texte-pale); }
+
+  .survol {
+    position: absolute;
+    top: clamp(92px, 13vh, 130px);
+    left: 50%;
+    translate: -50% 0;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
     text-align: center;
-    padding: clamp(8px, 2vh, 24px) 16px clamp(16px, 3vh, 32px);
-    pointer-events: none;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.5s, transform 0.7s cubic-bezier(0.2, 0.9, 0.2, 1);
   }
-  .haut { display: grid; justify-items: center; gap: 10px; }
-  .nom {
+  .survol.visible { opacity: 1; transform: none; }
+  .survol-nom {
     font-family: var(--font-titre);
-    font-size: clamp(2.4rem, 6.5vw, 5.6rem);
-    font-weight: 750;
-    font-stretch: 88%;
-    letter-spacing: -0.05em;
-    line-height: 0.95;
-    text-shadow: 0 0 40px rgb(178 92 255 / 0.45);
+    font-style: italic;
+    font-size: clamp(2.2rem, 4vw, 3.6rem);
+    line-height: 1;
+    color: var(--c);
+    text-shadow: 0 0 40px color-mix(in srgb, var(--c) 60%, transparent), 0 2px 18px rgb(0 0 0 / 0.6);
   }
-  .nom span {
-    background: linear-gradient(90deg, #ff5fa8, #ff8a2b, #ffcf33, #36d98a, #33a6ff, #6f5cff, #b25cff);
+  .survol-detail { font-size: 0.9rem; color: var(--texte); text-shadow: 0 1px 12px rgb(0 0 0 / 0.8); }
+
+  .bas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px 48px;
+  }
+  .nom {
+    font-size: clamp(4.4rem, 12.5vw, 13rem);
+    line-height: 0.82;
+    letter-spacing: -0.045em;
+  }
+  .nom em {
+    background: linear-gradient(100deg, #ff8fc4, #ffb36b 30%, #ffe27a 45%, #7ef0b5 60%, #7cc4ff 75%, #b8a6ff 88%, #e0b8ff);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    text-shadow: none;
+    padding-right: 0.06em;
   }
-  .role { color: var(--texte-doux); font-size: clamp(0.95rem, 1.6vw, 1.1rem); }
-  .bas { display: grid; justify-items: center; gap: 14px; }
-  .consigne {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--texte-doux);
-  }
-  .souris {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 0 12px #fff;
-    animation: pulse 2s ease-in-out infinite;
-  }
-  @keyframes pulse { 50% { opacity: 0.3; transform: scale(0.7); } }
-  .iles {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    max-width: 56rem;
+  .liste {
     list-style: none;
-    padding: 0;
     margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+    min-width: 15rem;
   }
-  .iles a {
+  .liste a {
     pointer-events: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 8px 14px;
-    border-radius: 999px;
-    font-size: 0.9rem;
-    font-weight: 600;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 5px 0;
+    font-size: 0.95rem;
     color: var(--texte);
-    background: rgb(12 9 24 / 0.55);
-    border: 1px solid rgb(255 255 255 / 0.1);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+    transition: color 0.4s, opacity 0.4s, transform 0.5s cubic-bezier(0.2, 0.9, 0.2, 1);
   }
-  .iles a:hover,
-  .iles a:focus-visible {
-    border-color: color-mix(in srgb, var(--c) 70%, transparent);
-    box-shadow: 0 0 24px color-mix(in srgb, var(--c) 45%, transparent);
-    transform: translateY(-2px);
-  }
-  .pastille {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
+  .liste .n { font-size: 0.72rem; color: var(--texte-pale); font-variant-numeric: tabular-nums; }
+  .liste .t { position: relative; }
+  .liste .t::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 1px;
     background: var(--c);
-    box-shadow: 0 0 10px var(--c);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.2, 1);
   }
-  @media (max-width: 640px) {
-    .iles a { font-size: 0.82rem; padding: 6px 12px; min-height: 36px; }
+  .liste.une-visee a { opacity: 0.4; }
+  .liste a.vise, .liste a:focus-visible { opacity: 1; color: var(--c); transform: translateX(8px); }
+  .liste a.vise .t::after { transform: scaleX(1); }
+
+  @media (max-width: 760px) {
+    .accueil { grid-template-rows: auto 1fr auto; padding-top: 84px; }
+    .intro { display: none; }
+    .bas { display: contents; }
+    .nom { grid-row: 1; font-size: clamp(3.4rem, 17vw, 5rem); }
+    .bas nav { grid-row: 3; }
+    .liste { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; column-gap: 16px; }
+    .liste a { font-size: 0.88rem; padding: 4px 0; }
+    .survol { display: none; }
   }
 </style>

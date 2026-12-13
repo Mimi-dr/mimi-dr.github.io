@@ -12,15 +12,14 @@
   --color-accent: var(--accent);
   --color-vif: var(--accent-vif);
   --color-sur-accent: var(--sur-accent);
-  --font-titre: 'Bricolage Grotesque Variable', system-ui, sans-serif;
-  --font-texte: 'DM Sans Variable', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --font-titre: 'Instrument Serif', 'Times New Roman', serif;
+  --font-texte: 'Inter Tight Variable', system-ui, sans-serif;
+  --font-mono: 'Inter Tight Variable', system-ui, sans-serif;
 }
 
 @layer base {
   html {
     background: var(--nuit);
-    scroll-behavior: smooth;
     scroll-padding-top: 6rem;
     -webkit-text-size-adjust: 100%;
   }
@@ -33,30 +32,22 @@
     font-family: var(--font-texte);
     font-size: 1.0625rem;
     line-height: 1.6;
+    font-feature-settings: 'ss01', 'cv11';
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
   }
-  /* Le grain du papier, posé sur tout le site, très léger */
-  body::after {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 90;
-    pointer-events: none;
-    opacity: 0.07;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-    mix-blend-mode: overlay;
-  }
   h1, h2, h3, h4 {
     font-family: var(--font-titre);
-    font-weight: 650;
-    line-height: 1.05;
-    letter-spacing: -0.03em;
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: -0.015em;
     text-wrap: balance;
   }
   p { text-wrap: pretty; }
   a { color: inherit; text-decoration: none; }
   ::selection { background: var(--accent-vif); color: var(--sur-accent); }
+  em, i { font-style: italic; }
+  .ligne-split { padding-bottom: 0.08em; margin-bottom: -0.08em; }
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 4px;
@@ -90,17 +81,16 @@
     display: inline-flex;
     align-items: center;
     gap: 0.6em;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-family: var(--font-texte);
+    font-size: 0.78rem;
     font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: 0.02em;
     color: var(--texte-doux);
   }
   .label::before {
     content: '';
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: var(--accent-vif);
     box-shadow: 0 0 12px var(--accent-vif);
@@ -118,29 +108,31 @@
   /* Titres */
   .titre-geant {
     font-family: var(--font-titre);
-    font-size: clamp(3.25rem, 11vw, 11rem);
-    font-weight: 750;
-    font-stretch: 88%;
-    line-height: 0.9;
-    letter-spacing: -0.05em;
-  }
-  .titre-xl {
-    font-size: clamp(2.4rem, 6vw, 5.5rem);
-    font-weight: 700;
-    line-height: 0.98;
-    letter-spacing: -0.04em;
-  }
-  .titre-l {
-    font-size: clamp(1.8rem, 3.6vw, 3.2rem);
-    font-weight: 650;
-    line-height: 1.04;
+    font-size: clamp(4rem, 13vw, 13.5rem);
+    font-weight: 400;
+    line-height: 0.86;
     letter-spacing: -0.035em;
   }
-  .titre-m {
-    font-size: clamp(1.3rem, 2vw, 1.75rem);
-    font-weight: 600;
-    line-height: 1.15;
+  .titre-xl {
+    font-family: var(--font-titre);
+    font-size: clamp(2.8rem, 6.5vw, 6.2rem);
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: -0.025em;
+  }
+  .titre-l {
+    font-family: var(--font-titre);
+    font-size: clamp(2rem, 4vw, 3.6rem);
+    font-weight: 400;
+    line-height: 1.04;
     letter-spacing: -0.02em;
+  }
+  .titre-m {
+    font-family: var(--font-texte);
+    font-size: clamp(1.15rem, 1.6vw, 1.4rem);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
   }
   .attenue { color: var(--texte-pale); }
   .doux { color: var(--texte-doux); }
@@ -215,11 +207,12 @@
   .carte {
     position: relative;
     border: 1px solid var(--ligne);
-    border-radius: 22px;
+    border-radius: 24px;
     background:
-      radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--accent-vif) 9%, transparent), transparent 60%),
-      linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.015)),
-      var(--nuit-2);
+      radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--accent-vif) 10%, transparent), transparent 60%),
+      linear-gradient(180deg, rgb(255 255 255 / 0.055), rgb(255 255 255 / 0.01));
+    backdrop-filter: blur(18px) saturate(1.2);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
     padding: clamp(20px, 2.4vw, 32px);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
   }

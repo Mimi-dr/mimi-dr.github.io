@@ -1,9 +1,8 @@
 ---
-// L'en-tête : la marque, le menu en pilule, le compteur de bonbons dorés et le CV.
-// Sur téléphone, le menu s'ouvre en plein écran.
-import { bonbons } from '../../data/bonbons';
+// L'en-tête : le nom, le compteur de bonbons dorés, le CV et le bouton Menu.
+// Le menu s'ouvre en plein écran : la liste des îles en très grand.
+import { iles } from '../../data/iles';
 import { documents } from '../../data/site';
-import Friandise from '../bonbons/Friandise.astro';
 
 const chemin = Astro.url.pathname;
 const actif = (href: string) => chemin.startsWith(href);
@@ -11,46 +10,36 @@ const cv = documents.find((d) => d.id === 'cv')!;
 ---
 
 <header class="entete" data-entete>
-  <div class="barre">
-    <a href="/" class="marque" aria-label="Accueil, Myriam Driss">
-      <Friandise forme="papillote" couleur="framboise" class="marque-bonbon" />
-      <span>Myriam<b>.</b></span>
-    </a>
+  <a href="/" class="marque" aria-label="Accueil, Myriam Driss">Myriam <em>Driss</em></a>
 
-    <nav aria-label="Navigation principale" class="pilule">
-      <ul>
-        {bonbons.map((b) => (
-          <li>
-            <a href={b.href} data-bonbon={b.id} aria-current={actif(b.href) ? 'page' : undefined}>{b.nom}</a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-
-    <div class="outils">
-      <button class="compteur" type="button" data-chasse-ouvrir aria-haspopup="dialog">
-        <Friandise forme="rond" couleur="or" class="compteur-bonbon" />
-        <span><span data-chasse-compte>0</span>/{bonbons.length}</span>
-        <span class="sr-only">bonbons dorés trouvés. Ouvrir la chasse aux bonbons dorés.</span>
-      </button>
-      <a class="cv" href={cv.fichier} target="_blank" rel="noopener">CV <span aria-hidden="true">↗</span></a>
-      <button class="burger" type="button" data-burger aria-expanded="false" aria-controls="menu-plein" aria-label="Ouvrir le menu">
-        <span></span><span></span>
-      </button>
-    </div>
+  <div class="outils">
+    <button class="compteur" type="button" data-chasse-ouvrir aria-haspopup="dialog">
+      <span class="piece" aria-hidden="true"></span>
+      <span><span data-chasse-compte>0</span>/7</span>
+      <span class="sr-only">bonbons dorés trouvés. Ouvrir la chasse aux bonbons dorés.</span>
+    </button>
+    <a class="cv" href={cv.fichier} target="_blank" rel="noopener">CV</a>
+    <button class="menu-btn" type="button" data-burger aria-expanded="false" aria-controls="menu-plein">
+      <span class="menu-mot" data-menu-mot>Menu</span>
+      <span class="traits" aria-hidden="true"><i></i><i></i></span>
+    </button>
   </div>
-
 </header>
 
 <div class="menu-plein" id="menu-plein" data-menu hidden>
-  <nav aria-label="Menu">
+  <nav aria-label="Les îles">
     <ol>
-      <li><a href="/"><span class="n">00</span>Accueil</a></li>
-      {bonbons.map((b, i) => (
-        <li style={`--i:${i + 1}`}>
-          <a href={b.href} data-bonbon={b.id} aria-current={actif(b.href) ? 'page' : undefined}>
-            <span class="n">{String(i + 1).padStart(2, '0')}</span>{b.nom}
-            <Friandise forme={b.forme} couleur={b.couleur} class="menu-bonbon" />
+      <li style="--c:#b25cff">
+        <a href="/" aria-current={chemin === '/' ? 'page' : undefined}>
+          <span class="m-n">00</span><span class="m-nom">Accueil</span><span class="m-detail">L'archipel</span>
+        </a>
+      </li>
+      {iles.map((ile, i) => (
+        <li style={`--c:${ile.couleur}`}>
+          <a href={ile.href} aria-current={actif(ile.href) ? 'page' : undefined}>
+            <span class="m-n">{String(i + 1).padStart(2, '0')}</span>
+            <span class="m-nom">{ile.nom}</span>
+            <span class="m-detail">{ile.detail}</span>
           </a>
         </li>
       ))}
@@ -58,185 +47,146 @@ const cv = documents.find((d) => d.id === 'cv')!;
   </nav>
 </div>
 
-
 <style>
   .entete {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    transition: background 0.3s, border-color 0.3s;
-    border-bottom: 1px solid transparent;
-  }
-  .entete.defile {
-    background: color-mix(in srgb, var(--nuit) 78%, transparent);
-    backdrop-filter: blur(14px) saturate(1.4);
-    -webkit-backdrop-filter: blur(14px) saturate(1.4);
-    border-color: var(--ligne);
-  }
-  .barre {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 70;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 16px;
-    max-width: 92rem;
-    margin-inline: auto;
-    padding: 12px clamp(16px, 3.5vw, 56px);
+    padding: clamp(16px, 2.2vw, 28px) clamp(16px, 3.5vw, 48px);
+    pointer-events: none;
   }
+  .entete::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -40px;
+    z-index: -1;
+    background: linear-gradient(rgb(4 3 10 / 0.85), rgb(4 3 10 / 0.5) 55%, transparent);
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .entete.defile::before { opacity: 1; }
+  .entete > * { pointer-events: auto; }
   .marque {
+    font-family: var(--font-titre);
+    font-size: clamp(1.35rem, 1.8vw, 1.6rem);
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+  .marque em { color: var(--accent); }
+  .outils { display: flex; align-items: center; gap: 8px; }
+  .compteur, .cv, .menu-btn {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    justify-self: start;
-    font-family: var(--font-titre);
-    font-size: 1.25rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-  }
-  .marque b { color: var(--framboise); }
-  .marque :global(.marque-bonbon) {
-    width: 34px;
-    height: 34px;
-    transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
-  }
-  .marque:hover :global(.marque-bonbon) { transform: rotate(-20deg) scale(1.1); }
-
-  .pilule ul {
-    display: flex;
-    gap: 2px;
-    padding: 4px;
-    border: 1px solid var(--ligne);
-    border-radius: 99px;
-    background: color-mix(in srgb, var(--nuit-2) 80%, transparent);
-    backdrop-filter: blur(10px);
-  }
-  .pilule a {
-    display: block;
-    padding: 0.5rem 0.95rem;
-    border-radius: 99px;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--texte-doux);
-    transition: color 0.2s, background 0.2s;
-  }
-  .pilule a:hover { color: var(--texte); background: rgb(255 255 255 / 0.06); }
-  .pilule a[aria-current='page'] { background: var(--accent); color: var(--sur-accent); }
-
-  .outils {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 10px;
-  }
-  .compteur {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 40px;
-    padding: 0 12px 0 6px;
-    border: 1px solid color-mix(in srgb, var(--or) 40%, transparent);
-    border-radius: 99px;
-    font-family: var(--font-mono);
-    font-size: 0.8125rem;
-    color: var(--or-encre);
-    cursor: pointer;
-    transition: background 0.2s, transform 0.3s;
-  }
-  .compteur:hover { background: color-mix(in srgb, var(--or) 14%, transparent); }
-  .compteur :global(.compteur-bonbon) { width: 28px; height: 28px; }
-  .compteur:global(.pop) { animation: pop 0.6s cubic-bezier(0.3, 1.8, 0.5, 1); }
-  @keyframes pop { 40% { transform: scale(1.25) rotate(-6deg); } }
-
-  .cv {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 40px;
+    height: 42px;
     padding: 0 16px;
     border-radius: 99px;
-    background: var(--texte);
-    color: var(--nuit);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: rgb(10 8 20 / 0.35);
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
     font-size: 0.875rem;
-    font-weight: 600;
-  }
-  .cv span { transition: transform 0.25s; }
-  .cv:hover span { transform: rotate(45deg); }
-
-  .burger {
-    display: none;
-    place-content: center;
-    gap: 6px;
-    width: 40px;
-    height: 40px;
-    border: 1px solid var(--ligne-forte);
-    border-radius: 50%;
+    font-weight: 500;
+    color: var(--texte);
     cursor: pointer;
+    transition: background 0.3s, border-color 0.3s;
   }
-  .burger span {
+  .compteur:hover, .cv:hover, .menu-btn:hover { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.24); }
+  .compteur { font-variant-numeric: tabular-nums; color: #ffe08a; padding-left: 10px; }
+  .piece {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff6c8, #f4c430 45%, #b8860b);
+    box-shadow: 0 0 12px rgb(244 196 48 / 0.6);
+  }
+  .compteur:global(.pop) { animation: pop 0.6s cubic-bezier(0.3, 1.8, 0.5, 1); }
+  @keyframes pop { 40% { transform: scale(1.2); } }
+  .traits { display: grid; gap: 5px; width: 18px; }
+  .traits i {
     display: block;
-    width: 16px;
     height: 1.5px;
-    background: var(--texte);
-    transition: transform 0.3s;
+    background: currentColor;
+    transition: transform 0.5s cubic-bezier(0.7, 0, 0.2, 1);
   }
-  .burger[aria-expanded='true'] span:first-child { transform: translateY(3.75px) rotate(45deg); }
-  .burger[aria-expanded='true'] span:last-child { transform: translateY(-3.75px) rotate(-45deg); }
+  .menu-btn[aria-expanded='true'] .traits i:first-child { transform: translateY(3.25px) rotate(45deg); }
+  .menu-btn[aria-expanded='true'] .traits i:last-child { transform: translateY(-3.25px) rotate(-45deg); }
+  @media (max-width: 520px) {
+    .cv { display: none; }
+    .menu-mot { display: none; }
+  }
 
+  /* ---------- Menu plein écran ---------- */
   .menu-plein {
     position: fixed;
-    inset: 64px 0 0;
-    z-index: 49;
+    inset: 0;
+    z-index: 65;
+    display: grid;
+    align-items: center;
+    padding: 110px clamp(16px, 6vw, 96px) 40px;
+    background: rgb(5 4 11 / 0.9);
+    backdrop-filter: blur(28px) saturate(1.2);
+    -webkit-backdrop-filter: blur(28px) saturate(1.2);
     overflow-y: auto;
-    padding: 12px clamp(16px, 3.5vw, 56px) 40px;
-    background: var(--nuit);
   }
+  .menu-plein ol { list-style: none; margin: 0; padding: 0; }
+  .menu-plein li { overflow: hidden; border-bottom: 1px solid rgb(255 255 255 / 0.08); }
   .menu-plein a {
-    position: relative;
-    display: flex;
+    display: grid;
+    grid-template-columns: 3rem 1fr auto;
     align-items: baseline;
-    gap: 14px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--ligne);
+    gap: 16px;
+    padding: clamp(6px, 1.2vh, 14px) 0;
+  }
+  .m-n { font-size: 0.8rem; color: var(--texte-pale); font-variant-numeric: tabular-nums; }
+  .m-nom {
     font-family: var(--font-titre);
-    font-size: clamp(2rem, 8vw, 3rem);
-    font-weight: 650;
-    letter-spacing: -0.035em;
-    line-height: 1.1;
-    animation: entre 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(var(--i, 0) * 40ms);
+    font-size: clamp(2.2rem, 6.4vh, 4.6rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    transition: color 0.4s, transform 0.6s cubic-bezier(0.2, 0.9, 0.2, 1);
   }
-  .menu-plein a[aria-current='page'] { color: var(--accent); }
-  .menu-plein .n { font-family: var(--font-mono); font-size: 0.75rem; color: var(--texte-pale); letter-spacing: 0; }
-  .menu-plein :global(.menu-bonbon) { width: 44px; height: 44px; margin-left: auto; align-self: center; }
-  @keyframes entre { from { opacity: 0; transform: translateY(16px); } }
-
-  @media (max-width: 75rem) {
-    .barre { grid-template-columns: 1fr auto; }
-    .pilule { display: none; }
-    .burger { display: grid; }
-  }
-  @media (max-width: 30rem) {
-    .cv { display: none; }
+  .m-detail { font-size: 0.9rem; color: var(--texte-pale); transition: color 0.4s; }
+  .menu-plein a:hover .m-nom, .menu-plein a:focus-visible .m-nom,
+  .menu-plein a[aria-current='page'] .m-nom { color: var(--c); transform: translateX(18px); font-style: italic; }
+  .menu-plein a:hover .m-detail { color: var(--texte); }
+  @media (max-width: 640px) {
+    .menu-plein a { grid-template-columns: 2rem 1fr; }
+    .m-detail { display: none; }
   }
 </style>
 
 <script>
+  import { gsap } from 'gsap';
+
   function initialiser() {
     const entete = document.querySelector<HTMLElement>('[data-entete]');
+    const surDefil = () => entete?.classList.toggle('defile', scrollY > 40);
+    surDefil();
+    addEventListener('scroll', surDefil, { passive: true });
+    document.addEventListener('astro:before-swap', () => removeEventListener('scroll', surDefil), { once: true });
     const burger = document.querySelector<HTMLButtonElement>('[data-burger]');
     const menu = document.querySelector<HTMLElement>('[data-menu]');
-    if (!entete || !burger || !menu) return;
-
-    const surDefilement = () => entete.classList.toggle('defile', window.scrollY > 8);
-    surDefilement();
-    window.addEventListener('scroll', surDefilement, { passive: true });
+    const mot = document.querySelector<HTMLElement>('[data-menu-mot]');
+    if (!burger || !menu) return;
+    const liens = menu.querySelectorAll('.m-nom, .m-n, .m-detail');
 
     const basculer = (ouvert: boolean) => {
-      menu.hidden = !ouvert;
-      entete.classList.toggle('defile', Boolean(ouvert) || window.scrollY > 8);
-      document.body.style.overflow = ouvert ? 'hidden' : '';
       burger.setAttribute('aria-expanded', String(ouvert));
-      burger.setAttribute('aria-label', ouvert ? 'Fermer le menu' : 'Ouvrir le menu');
-      if (ouvert) menu.querySelector<HTMLElement>('a')?.focus();
+      if (mot) mot.textContent = ouvert ? 'Fermer' : 'Menu';
+      document.dispatchEvent(new CustomEvent('menu:ouvert', { detail: ouvert }));
+      if (ouvert) {
+        menu.hidden = false;
+        gsap.fromTo(menu, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 0.9, ease: 'expo.inOut' });
+        gsap.fromTo(liens, { yPercent: 110 }, { yPercent: 0, duration: 1, stagger: 0.03, delay: 0.3, ease: 'expo.out' });
+        menu.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+      } else {
+        gsap.to(menu, { clipPath: 'inset(0 0 100% 0)', duration: 0.7, ease: 'expo.inOut', onComplete: () => (menu.hidden = true) });
+      }
     };
     burger.addEventListener('click', () => basculer(Boolean(menu.hidden)));
     menu.addEventListener('keydown', (e) => {
@@ -248,10 +198,6 @@ const cv = documents.find((d) => d.id === 'cv')!;
     menu.addEventListener('click', (e) => {
       if ((e.target as Element).closest('a')) basculer(false);
     });
-    document.addEventListener('astro:before-swap', () => {
-      window.removeEventListener('scroll', surDefilement);
-      document.body.style.overflow = '';
-    }, { once: true });
   }
   document.addEventListener('astro:page-load', initialiser);
 </script>

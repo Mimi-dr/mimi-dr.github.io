@@ -1,38 +1,79 @@
-// LE MONDE 3D : l'univers sombre où flottent les îles.
-// Il est créé une seule fois et reste affiché pendant qu'on change de page (transition:persist),
-// ce qui permet aux îles de bouger d'une page à l'autre sans coupure.
+// LE MONDE 3D : l'archipel qui flotte au-dessus d'une mer de nuages.
+// Il est créé une seule fois et reste affiché d'une page à l'autre (transition:persist).
 //
 // Les grands moments :
-//  - arrivée sur une page : l'île apparaît au premier plan, puis recule et laisse place au contenu ;
-//  - page suivante : l'île tourne de 180° vers la droite et laisse place à la nouvelle île ;
-//  - accueil : vol de caméra entre les îles, puis elles se réunissent en cercle qui tourne.
+//  - accueil : on traverse les nuages, puis les îles se lèvent et tournent lentement en cercle ;
+//  - clic sur une île : les autres plongent dans les nuages, l'île choisie vient au premier plan ;
+//  - page suivante : l'île bascule sur elle-même de bas en haut (180°) et fait apparaître la suivante ;
+//  - en faisant défiler une page, l'île s'éloigne doucement en arrière-plan.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import {
+  BlendFunction,
+  BloomEffect,
+  ChromaticAberrationEffect,
+  EffectComposer,
+  EffectPass,
+  NoiseEffect,
+  RenderPass,
+  ToneMappingEffect,
+  ToneMappingMode,
+  VignetteEffect,
+} from 'postprocessing';
 import { gsap } from 'gsap';
 import { navigate } from 'astro:transitions/client';
 import { ileAccueil, iles, ilePourChemin, toutesLesIles, type Ile } from '../../data/iles';
-import { halo, ileProvisoire } from './fabrique';
+import { ciel, halo, nappe, poussiere } from './decor';
+import { ileProvisoire } from './fabrique';
+import { entrerContenu, sortirContenu } from '../contenu';
 
 const calmer = matchMedia('(prefers-reduced-motion: reduce)');
 const html = document.documentElement;
+const tactile = matchMedia('(hover: none)');
+
+// ---------- Cadrages selon la taille de l'écran ----------
+function cadrage() {
+  const l = innerWidth;
+  const h = innerHeight;
+  const portrait = l / h < 0.9;
+  const petit = l < 1100 && !portrait;
+  return {
+    portrait,
+    camPage: new THREE.Vector3(0, 0.15, portrait ? 11.5 : 8),
+    regardPage: new THREE.Vector3(0, 0.1, 0),
+    heros: portrait ? new THREE.Vector3(0, 1.15, 0) : petit ? new THREE.Vector3(1.55, 0.05, 0) : new THREE.Vector3(1.85, -0.05, 0),
+    fond: portrait ? new THREE.Vector3(1.6, 2.9, -8) : new THREE.Vector3(4.6, 1.3, -7),
+    camAccueil: portrait ? new THREE.Vector3(0, 6, 24) : new THREE.Vector3(0, 5.2, 17),
+    regardAccueil: new THREE.Vector3(0, portrait ? -0.6 : -0.75, 0),
+    rayon: portrait ? 3.8 : 5.9,
+  };
+}
+
+const entre = (a: number, b: number, t: number) => a + (b - a) * t;
+const lisse = (t: number) => t * t * (3 - 2 * t);
 
 // ---------- Une île ----------
 class Ile3D {
   racine = new THREE.Group(); // position dans le monde
-  flotte = new THREE.Group(); // le léger flottement
-  modele = new THREE.Group(); // le dessin de l'île (provisoire ou vrai modèle)
+  bascule = new THREE.Group(); // la rotation de bas en haut (transition)
+  flotte = new THREE.Group(); // le flottement et l'inclinaison avec la souris
+  modele = new THREE.Group(); // le dessin de l'île
   halo: THREE.Sprite;
-  zone: THREE.Mesh; // zone cliquable invisible
+  zone: THREE.Mesh;
   phase: number;
-  eclat = 0.55; // force du halo
-  survol = 0; // 0 à 1, animé au survol
+  eclat = 0.5;
+  survol = 0;
+  tourne = 0; // rotation lente sur elle-même
+  incline = new THREE.Vector2();
+  charge = false;
   constructor(public data: Ile, index: number) {
-    this.phase = index * 1.7;
-    this.racine.add(this.flotte);
+    this.phase = index * 1.37;
+    this.tourne = index * 0.9;
+    this.racine.add(this.bascule);
+    this.bascule.add(this.flotte);
     this.flotte.add(this.modele);
-    this.modele.add(ileProvisoire(data.couleur));
     this.halo = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: halo(),
@@ -40,141 +81,129 @@ class Ile3D {
         blending: THREE.AdditiveBlending,
         transparent: true,
         depthWrite: false,
-        opacity: this.eclat,
+        opacity: 0,
       }),
     );
-    this.halo.scale.setScalar(6.2);
-    this.halo.position.set(0, 0.05, -0.9);
-    this.halo.renderOrder = -1;
-    this.flotte.add(this.halo);
-    this.zone = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
+    this.halo.scale.setScalar(7.5);
+    this.halo.position.set(0, 0.1, -1.6);
+    this.racine.add(this.halo);
+    this.zone = new THREE.Mesh(new THREE.SphereGeometry(1.45, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
     this.zone.userData.ile = this;
     this.flotte.add(this.zone);
     this.racine.visible = false;
   }
 
-  remplacerModele(objet: THREE.Object3D) {
-    // On ramène le vrai modèle à la même taille que l'île provisoire (2,4 unités) et on le centre.
+  poser(objet: THREE.Object3D) {
+    // Chaque île est ramenée à la même taille (2,6 unités) et centrée.
     const boite = new THREE.Box3().setFromObject(objet);
     const taille = boite.getSize(new THREE.Vector3());
     const centre = boite.getCenter(new THREE.Vector3());
-    const echelle = 2.5 / Math.max(taille.x, taille.y, taille.z);
     const porte = new THREE.Group();
     objet.position.sub(centre);
     porte.add(objet);
-    porte.scale.setScalar(echelle);
+    porte.scale.setScalar(2.6 / Math.max(taille.x, taille.y, taille.z));
     this.modele.clear();
     this.modele.add(porte);
   }
 
-  animer(t: number, actif: boolean) {
+  animer(t: number, dt: number, actif: boolean, souris: THREE.Vector2) {
     const p = this.phase;
-    this.flotte.position.y = Math.sin(t * 0.75 + p) * 0.07;
-    this.flotte.rotation.z = Math.sin(t * 0.5 + p) * 0.025;
-    this.flotte.rotation.x = Math.sin(t * 0.42 + p * 0.7) * 0.02;
-    this.modele.rotation.y = Math.sin(t * 0.22 + p) * 0.12;
-    const pulse = actif ? 0.06 * Math.sin(t * 1.4 + p) : 0;
-    const mat = this.halo.material as THREE.SpriteMaterial;
-    mat.opacity = this.eclat * (1 + pulse) + this.survol * 0.35;
-    const s = 1 + this.survol * 0.08;
+    this.flotte.position.y = Math.sin(t * 0.7 + p) * 0.08;
+    this.tourne += dt * (0.055 + this.survol * 0.25);
+    this.modele.rotation.y = this.tourne;
+    // L'île active se penche doucement vers la souris.
+    const cx = actif ? -souris.y * 0.1 : 0;
+    const cz = actif ? souris.x * 0.06 : 0;
+    this.incline.x += (cx - this.incline.x) * Math.min(1, dt * 3);
+    this.incline.y += (cz - this.incline.y) * Math.min(1, dt * 3);
+    this.flotte.rotation.x = this.incline.x + Math.sin(t * 0.45 + p) * 0.025;
+    this.flotte.rotation.z = this.incline.y + Math.sin(t * 0.5 + p * 0.7) * 0.03;
+    const s = 1 + this.survol * 0.1;
     this.flotte.scale.setScalar(s);
+    const mat = this.halo.material as THREE.SpriteMaterial;
+    mat.opacity = this.eclat * (1 + Math.sin(t * 1.1 + p) * 0.06) + this.survol * 0.3;
   }
 }
 
-// ---------- Les réglages selon la taille de l'écran ----------
-function format() {
-  const l = innerWidth;
-  const h = innerHeight;
-  const portrait = l / h < 0.85;
-  const tablette = !portrait && l < 1100;
-  return {
-    portrait,
-    camPage: new THREE.Vector3(0, 0.25, portrait ? 10 : 7.4),
-    // Où l'île se range pendant qu'on lit la page.
-    fond: portrait ? new THREE.Vector3(2.7, 2.2, -11) : tablette ? new THREE.Vector3(1.9, 0.7, -5.5) : new THREE.Vector3(2.9, 0.35, -4.6),
-    camAccueil: portrait ? new THREE.Vector3(0, 5.2, 20) : new THREE.Vector3(0, 3.7, 13.8),
-    rayon: portrait ? 4.1 : 5.3,
-  };
-}
-
-// Les positions des îles éparpillées dans l'espace, pour le vol d'introduction.
-const EPARPILLE = [
-  new THREE.Vector3(0.6, -1.8, 1.2),
-  new THREE.Vector3(6, -0.5, 14),
-  new THREE.Vector3(-3.6, 1.3, 5),
-  new THREE.Vector3(2.6, -1.1, -6),
-  new THREE.Vector3(-8, 0, -6),
-  new THREE.Vector3(-1, 3, -15),
-  new THREE.Vector3(9, 1, -2),
-  new THREE.Vector3(5, 4.2, 6),
-];
-// Le trajet de la caméra pendant le vol : elle passe entre les îles et finit face au cercle.
-const VOL = [
-  new THREE.Vector3(0, 10, 48),
-  new THREE.Vector3(2, 4, 24),
-  new THREE.Vector3(2, 2, 9.5),
-  new THREE.Vector3(-3, -0.4, -1.2),
-  new THREE.Vector3(-4.2, 2, -11),
-  new THREE.Vector3(4, 3.4, -9.5),
-  new THREE.Vector3(10.5, 3.4, 4),
-];
-
-type Mode = 'vide' | 'page' | 'accueil';
+type Mode = 'vide' | 'accueil' | 'page';
 
 class Monde {
   rendu: THREE.WebGLRenderer;
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
-  regard = new THREE.Vector3(); // le point que la caméra regarde
+  camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 200);
+  composeur: EffectComposer;
+  bloom: BloomEffect;
+  aberration: ChromaticAberrationEffect;
+  horloge = new THREE.Clock();
   iles = new Map<string, Ile3D>();
   liste: Ile3D[] = [];
-  mode: Mode = 'vide';
-  courante: Ile3D | null = null;
-  etat: 'devant' | 'fond' | 'transition' = 'transition';
-  angleAnneau = 0;
-  vitesseAnneau = 0;
-  convergence = 1; // 0 : îles éparpillées, 1 : îles en cercle
-  libre = false; // true : les îles de l'accueil sont animées à la main (départ vers une page)
-  depart = new Map<Ile3D, THREE.Vector3>();
-  defilement = 0;
-  horloge = new THREE.Clock();
-  souris = new THREE.Vector2(0, 0);
-  // Où vise la souris pour le survol des îles (hors écran tant qu'aucune vraie souris n'a bougé : sur téléphone, pas d'étiquette fantôme).
+  regard = new THREE.Vector3();
+  souris = new THREE.Vector2();
+  sourisLisse = new THREE.Vector2();
   vise = new THREE.Vector2(9, 9);
   rayons = new THREE.Raycaster();
-  survolee: Ile3D | null = null;
-  etoiles: THREE.Points;
-  poussiere: THREE.Points;
-  lumiere: THREE.PointLight;
+  teinte = new THREE.Color(ileAccueil.couleur);
+  cielU: ReturnType<typeof ciel>['uniforms'];
+  nappes: ReturnType<typeof nappe>[] = [];
+  hautes: ReturnType<typeof nappe>[] = [];
+  poussiereU: ReturnType<typeof poussiere>['uniforms'];
+  contour: THREE.DirectionalLight;
+  dessous: THREE.PointLight;
+
+  mode: Mode = 'vide';
+  courante: Ile3D | null = null;
+  libre = false; // vrai pendant une transition : l'anneau et le défilement ne bougent plus les îles
+  enCours: Promise<void> | null = null;
   intro: gsap.core.Timeline | null = null;
-  etiquette = document.getElementById('monde-etiquette');
-  conteneur = document.getElementById('monde')!;
+  angleAnneau = 0;
+  vitesseAnneau = 0;
+  survolee: Ile3D | null = null;
+  defil = 0;
+  defilLisse = 0;
+  pret: Promise<void>;
+  pixel = Math.min(devicePixelRatio, 1.5);
+  mesures: number[] = [];
 
-  constructor(canvas: HTMLCanvasElement) {
-    this.rendu = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-    this.rendu.setClearColor(0x000000, 0);
-    this.rendu.outputColorSpace = THREE.SRGBColorSpace;
-    this.rendu.toneMapping = THREE.ACESFilmicToneMapping;
-    this.rendu.toneMappingExposure = 1.05;
-    this.reglerDefinition();
+  constructor(public conteneur: HTMLElement, canvas: HTMLCanvasElement) {
+    this.rendu = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      stencil: false,
+      depth: true,
+      powerPreference: 'high-performance',
+    });
+    this.rendu.setPixelRatio(this.pixel);
+    this.rendu.setSize(innerWidth, innerHeight, false);
+    this.rendu.toneMapping = THREE.NoToneMapping;
 
+    // Lumières : une lumière principale blanche, un contour coloré à l'arrière, une lueur dessous.
     const pmrem = new THREE.PMREMGenerator(this.rendu);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.55;
-    this.scene.fog = new THREE.FogExp2(0x07050f, 0.018);
-
-    this.scene.add(new THREE.HemisphereLight(0xc9b8ff, 0x1a0f2a, 1.0));
-    const cle = new THREE.DirectionalLight(0xfff1e6, 1.9);
-    cle.position.set(4, 7, 6);
+    this.scene.environmentIntensity = 0.5;
+    this.scene.add(new THREE.HemisphereLight('#c9c2ff', '#1a0f2e', 0.9));
+    const cle = new THREE.DirectionalLight('#fff4ec', 2.6);
+    cle.position.set(5, 7, 6);
     this.scene.add(cle);
-    this.lumiere = new THREE.PointLight(0xffffff, 18, 14, 2);
-    this.lumiere.position.set(-2.5, 1.5, 2.5);
-    this.scene.add(this.lumiere);
+    this.contour = new THREE.DirectionalLight(this.teinte, 5);
+    this.contour.position.set(-4, 3, -6);
+    this.scene.add(this.contour);
+    this.dessous = new THREE.PointLight(this.teinte, 18, 9, 1.6);
+    this.dessous.position.set(0, -2.6, 1);
+    this.scene.add(this.dessous);
 
-    this.etoiles = this.nuageDePoints(1600, 60, 150, 0.9, 0xe9dcff);
-    this.poussiere = this.nuageDePoints(260, 3, 16, 0.12, 0xffffff);
-    this.scene.add(this.etoiles, this.poussiere);
+    // Décor
+    const c = ciel();
+    this.cielU = c.uniforms;
+    this.scene.add(c.maille);
+    this.nappes = [nappe(-3.4, 7, 0.75, 0.012), nappe(-4.3, 4.5, 0.9, 0.008), nappe(-5.4, 3, 1, 0.005)];
+    this.hautes = [nappe(6.5, 6, 0.95, 0.01), nappe(8.5, 4, 1, 0.006)];
+    [...this.nappes, ...this.hautes].forEach((n) => this.scene.add(n.maille));
+    this.hautes.forEach((n) => (n.maille.visible = false));
+    const pq = poussiere(innerWidth < 700 ? 700 : 1400);
+    this.poussiereU = pq.uniforms;
+    this.scene.add(pq.points);
 
+    // Les îles
     toutesLesIles.forEach((data, i) => {
       const ile = new Ile3D(data, i);
       this.iles.set(data.id, ile);
@@ -182,70 +211,52 @@ class Monde {
       this.scene.add(ile.racine);
     });
 
-    this.redimensionner();
+    // Rendu cinéma : halos lumineux, grain, vignette, légère aberration des couleurs.
+    const echantillons = Math.min(4, this.rendu.capabilities.maxSamples);
+    this.composeur = new EffectComposer(this.rendu, { multisampling: echantillons, frameBufferType: THREE.HalfFloatType });
+    this.composeur.addPass(new RenderPass(this.scene, this.camera));
+    this.bloom = new BloomEffect({ intensity: 1.05, luminanceThreshold: 0.5, luminanceSmoothing: 0.35, mipmapBlur: true, radius: 0.72 });
+    const grain = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false });
+    grain.blendMode.opacity.value = 0.07;
+    this.composeur.addPass(
+      new EffectPass(
+        this.camera,
+        this.bloom,
+        new VignetteEffect({ offset: 0.3, darkness: 0.6 }),
+        new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC }),
+        grain,
+      ),
+    );
+    this.aberration = new ChromaticAberrationEffect({ offset: new THREE.Vector2(0.0004, 0.0004), radialModulation: true, modulationOffset: 0.25 });
+    this.composeur.addPass(new EffectPass(this.camera, this.aberration));
+    this.composeur.setSize(innerWidth, innerHeight, false);
+
+    this.camera.position.copy(cadrage().camAccueil);
+
     addEventListener('resize', () => this.redimensionner());
-    addEventListener('scroll', () => (this.defilement = scrollY), { passive: true });
+    addEventListener('scroll', () => (this.defil = scrollY), { passive: true });
     addEventListener('pointermove', (e) => {
       this.souris.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
       if (e.pointerType === 'mouse') this.vise.copy(this.souris);
     });
-    document.documentElement.addEventListener('pointerleave', () => this.vise.set(9, 9));
+    html.addEventListener('pointerleave', () => this.vise.set(9, 9));
     canvas.addEventListener('click', (e) => {
-      this.souris.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-      this.vise.copy(this.souris);
+      this.vise.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
       this.survoler();
       this.cliquer();
     });
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) this.horloge.getDelta();
+    document.addEventListener('visibilitychange', () => !document.hidden && this.horloge.getDelta());
+    // La liste des îles de l'accueil peut viser une île (survol au clavier ou à la souris).
+    document.addEventListener('monde:viser', (e) => {
+      const id = (e as CustomEvent<string | null>).detail;
+      if (this.mode === 'accueil' && !this.libre) this.changerSurvol(id ? this.iles.get(id) ?? null : null, true);
     });
+
+    this.pret = this.chargerModeles();
     this.boucle();
-    this.chargerModeles();
   }
 
-  nuageDePoints(n: number, rMin: number, rMax: number, taille: number, couleur: number) {
-    const pos = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const u = Math.random() * 2 - 1;
-      const a = Math.random() * Math.PI * 2;
-      const r = rMin + Math.random() * (rMax - rMin);
-      const s = Math.sqrt(1 - u * u);
-      pos.set([Math.cos(a) * s * r, u * r * 0.7, Math.sin(a) * s * r], i * 3);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    return new THREE.Points(
-      geo,
-      new THREE.PointsMaterial({
-        size: taille,
-        map: halo(),
-        color: couleur,
-        transparent: true,
-        opacity: 0.85,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        sizeAttenuation: true,
-      }),
-    );
-  }
-
-  reglerDefinition() {
-    // Une définition raisonnable garde les animations fluides, même sur un ordinateur modeste.
-    const max = innerWidth < 800 ? 1.5 : 1.75;
-    this.rendu.setPixelRatio(Math.min(devicePixelRatio || 1, max));
-  }
-
-  redimensionner() {
-    this.reglerDefinition();
-    this.rendu.setSize(innerWidth, innerHeight, false);
-    this.camera.aspect = innerWidth / innerHeight;
-    this.camera.updateProjectionMatrix();
-    // Après un changement de taille, on replace tout de suite les éléments au repos.
-    if (this.mode === 'page' && this.courante && this.etat === 'fond') this.courante.racine.position.copy(format().fond);
-    if (this.mode === 'page' && this.etat !== 'transition') this.camera.position.copy(format().camPage);
-    if (this.mode === 'accueil' && !this.intro) this.camera.position.copy(format().camAccueil);
-  }
-
+  // ---------- Chargement des vraies îles ----------
   async chargerModeles() {
     let dispo: string[] = [];
     try {
@@ -253,250 +264,195 @@ class Monde {
     } catch {
       dispo = [];
     }
-    if (!dispo.length) return;
     const chargeur = new GLTFLoader();
     chargeur.setMeshoptDecoder(MeshoptDecoder);
-    // On commence par l'île affichée, puis les autres, une par une, pour ne pas ralentir la page.
-    const ordre = [...this.liste].sort((a, b) => (a === this.courante ? -1 : b === this.courante ? 1 : 0));
-    for (const ile of ordre) {
-      if (!dispo.includes(ile.data.id)) continue;
-      try {
-        const gltf = await chargeur.loadAsync(ile.data.modele);
-        ile.remplacerModele(gltf.scene);
-      } catch {
-        // L'île provisoire reste affichée.
-      }
+    const recus = new Map<Ile3D, number>();
+    const totaux = new Map<Ile3D, number>();
+    const signaler = () => {
+      let r = 0;
+      let t = 0;
+      this.liste.forEach((i) => {
+        r += recus.get(i) ?? (i.charge ? 1 : 0);
+        t += totaux.get(i) ?? 1;
+      });
+      document.dispatchEvent(new CustomEvent('monde:progression', { detail: Math.min(1, r / t) }));
+    };
+    await Promise.all(
+      this.liste.map(async (ile) => {
+        if (!dispo.includes(ile.data.id)) {
+          ile.modele.add(ileProvisoire(ile.data.couleur));
+          ile.charge = true;
+          signaler();
+          return;
+        }
+        try {
+          const gltf = await chargeur.loadAsync(ile.data.modele, (e) => {
+            if (e.total) {
+              recus.set(ile, e.loaded);
+              totaux.set(ile, e.total);
+              signaler();
+            }
+          });
+          gltf.scene.traverse((o) => {
+            const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+            if (m && 'envMapIntensity' in m) {
+              m.envMapIntensity = 1;
+              if (m.map) m.map.anisotropy = 4;
+            }
+          });
+          ile.poser(gltf.scene);
+        } catch {
+          ile.modele.add(ileProvisoire(ile.data.couleur));
+        }
+        ile.charge = true;
+        if (totaux.has(ile)) recus.set(ile, totaux.get(ile)!);
+        signaler();
+        // On envoie l'île à la carte graphique tout de suite, pour éviter un à-coup à sa première apparition.
+        this.rendu.compile(ile.racine, this.camera);
+      }),
+    );
+    document.dispatchEvent(new CustomEvent('monde:progression', { detail: 1 }));
+  }
+
+  redimensionner() {
+    this.camera.aspect = innerWidth / innerHeight;
+    this.camera.updateProjectionMatrix();
+    this.rendu.setSize(innerWidth, innerHeight, false);
+    this.composeur.setSize(innerWidth, innerHeight, false);
+    if (this.libre || this.intro) return;
+    const f = cadrage();
+    if (this.mode === 'page') {
+      this.camera.position.copy(f.camPage);
+      this.regard.copy(f.regardPage);
+    } else if (this.mode === 'accueil') {
+      this.camera.position.copy(f.camAccueil);
+      this.regard.copy(f.regardAccueil);
     }
   }
 
-  // ---------- Couleur du halo de fond (CSS) ----------
-  teinter(ile: Ile) {
-    this.conteneur.style.setProperty('--halo', ile.couleur);
-    this.lumiere.color.set(ile.couleur);
+  // ---------- Couleur de l'ambiance ----------
+  teinter(couleur: string, duree = 1.6) {
+    const cible = new THREE.Color(couleur);
+    const de = this.teinte.clone();
+    const etat = { t: 0 };
+    gsap.to(etat, {
+      t: 1,
+      duration: duree,
+      ease: 'power2.inOut',
+      onUpdate: () => {
+        this.teinte.copy(de).lerp(cible, etat.t);
+        this.appliquerTeinte();
+      },
+    });
+    this.conteneur.style.setProperty('--halo', couleur);
   }
 
-  montrerContenu(oui: boolean) {
-    html.classList.toggle('contenu-visible', oui);
+  appliquerTeinte() {
+    this.cielU.uTeinte.value.copy(this.teinte);
+    this.poussiereU.uTeinte.value.copy(this.teinte);
+    [...this.nappes, ...this.hautes].forEach((n) => n.uniforms.uTeinte.value.copy(this.teinte));
+    this.contour.color.copy(this.teinte);
+    this.dessous.color.copy(this.teinte);
   }
 
-  cacherTout(sauf: Ile3D[] = []) {
-    this.liste.forEach((i) => (i.racine.visible = sauf.includes(i)));
+  // Une impulsion de lumière et de couleurs au moment fort d'une transition.
+  impulsion(force = 1) {
+    const e = { b: this.bloom.intensity, a: 0.0004 };
+    gsap
+      .timeline()
+      .to(e, { b: 1.05 + 0.9 * force, a: 0.0004 + 0.004 * force, duration: 0.35, ease: 'power2.out', onUpdate: () => this.majImpulsion(e) })
+      .to(e, { b: 1.05, a: 0.0004, duration: 0.9, ease: 'power2.inOut', onUpdate: () => this.majImpulsion(e) });
+  }
+  majImpulsion(e: { b: number; a: number }) {
+    this.bloom.intensity = e.b;
+    this.aberration.offset.set(e.a, e.a);
   }
 
-  // ---------- Positions de l'anneau de l'accueil ----------
-  posAnneau(ile: Ile3D, angle: number, cible = new THREE.Vector3()) {
-    if (ile.data.id === 'accueil') return cible.set(0, 0.25, 0);
+  // ---------- Positions ----------
+  posAnneau(ile: Ile3D, cible = new THREE.Vector3()) {
+    if (ile.data.id === 'accueil') return cible.set(0, -0.15, 0);
     const i = iles.findIndex((x) => x.id === ile.data.id);
-    const a = (i / iles.length) * Math.PI * 2 + angle;
-    const r = format().rayon;
-    return cible.set(Math.sin(a) * r, Math.sin(i * 1.3) * 0.35, Math.cos(a) * r);
+    const a = (i / iles.length) * Math.PI * 2 + this.angleAnneau;
+    const r = cadrage().rayon;
+    return cible.set(Math.sin(a) * r, Math.sin(i * 1.7) * 0.4 + 0.1, Math.cos(a) * r * 0.8);
+  }
+
+  posPage(cible = new THREE.Vector3()) {
+    const f = cadrage();
+    const s = lisse(Math.min(1, this.defilLisse / (innerHeight * 0.95)));
+    return cible.copy(f.heros).lerp(f.fond, s);
   }
 
   // ---------- Arrivée sur une page ----------
   surPage(chemin: string) {
     const data = ilePourChemin(chemin);
     const ile = this.iles.get(data.id)!;
+    const accueil = data.id === 'accueil';
     html.classList.add('monde-actif');
-    html.classList.toggle('monde-accueil', data.id === 'accueil');
-    this.conteneur.classList.toggle('cliquable', data.id === 'accueil');
-    this.teinter(data);
+    html.classList.toggle('monde-accueil', accueil);
+    this.defil = this.defilLisse = scrollY;
 
-    if (data.id === 'accueil') {
-      if (this.mode !== 'accueil') this.lancerAccueil();
-      else this.montrerContenu(true);
+    // Une transition est déjà en train d'amener l'île : on montre le contenu à la fin.
+    if (this.enCours) {
+      this.enCours.then(() => entrerContenu());
       return;
     }
-
-    const f = format();
-    if (this.mode === 'page' && this.courante === ile && this.etat === 'fond') {
-      // Même île (par exemple d'un projet à un autre) : seul le contenu change.
-      this.montrerContenu(true);
+    if (this.courante === ile && this.mode === (accueil ? 'accueil' : 'page')) {
+      entrerContenu();
       return;
     }
-    const dejaDevant = this.mode === 'page' && this.courante === ile && this.etat === 'devant';
+    // Premier chargement du site.
+    this.pret.then(() => (accueil ? this.lancerAccueil() : this.lancerPage(ile)));
+  }
+
+  lancerPage(ile: Ile3D) {
+    const f = cadrage();
     this.mode = 'page';
     this.courante = ile;
-    this.cacherTout([ile]);
-    ile.racine.visible = true;
-
+    this.teinte.set(ile.data.couleur);
+    this.appliquerTeinte();
+    this.conteneur.style.setProperty('--halo', ile.data.couleur);
+    this.liste.forEach((i) => (i.racine.visible = i === ile));
+    this.regard.copy(f.regardPage);
     if (calmer.matches) {
-      ile.racine.position.copy(f.fond);
-      ile.racine.rotation.set(0, 0, 0);
-      ile.racine.scale.setScalar(1);
       this.camera.position.copy(f.camPage);
-      this.regard.set(0, 0, 0);
-      this.etat = 'fond';
-      this.montrerContenu(true);
+      ile.racine.position.copy(this.posPage());
+      ile.eclat = 0.5;
+      entrerContenu();
       return;
     }
-
-    const tl = gsap.timeline();
-    if (!dejaDevant) {
-      // Première arrivée : l'île surgit au premier plan.
-      this.camera.position.copy(f.camPage);
-      this.regard.set(0, 0, 0);
-      ile.racine.position.set(0, -0.6, 2.5);
-      ile.racine.rotation.set(0, -0.9, 0);
-      ile.racine.scale.setScalar(0.15);
-      ile.eclat = 0;
-      tl.to(ile.racine.position, { x: 0, y: 0, z: 0, duration: 1.5, ease: 'power3.out' }, 0)
-        .to(ile.racine.rotation, { y: 0, duration: 1.8, ease: 'power3.out' }, 0)
-        .to(ile.racine.scale, { x: 1, y: 1, z: 1, duration: 1.4, ease: 'back.out(1.3)' }, 0)
-        .to(ile, { eclat: 0.6, duration: 1.6, ease: 'sine.out' }, 0.1);
-    }
-    // Un temps au premier plan, puis l'île recule et le contenu arrive.
-    this.etat = 'devant';
-    tl.add(() => {
-      this.etat = 'transition';
-      this.montrerContenu(true);
-    }, dejaDevant ? 0.55 : 1.9)
-      .to(ile.racine.position, { x: f.fond.x, y: f.fond.y, z: f.fond.z, duration: 1.7, ease: 'power2.inOut' }, '<')
-      .to(ile.racine.rotation, { y: -0.35, duration: 1.7, ease: 'power2.inOut' }, '<')
-      .to(ile, { eclat: 0.75, duration: 1.7 }, '<')
-      .add(() => (this.etat = 'fond'));
-  }
-
-  // ---------- Départ d'une page (avant que la nouvelle page arrive) ----------
-  quitter(chemin: string): Promise<void> {
-    const vers = this.iles.get(ilePourChemin(chemin).id)!;
-    const de = this.mode === 'page' ? this.courante : null;
-    if (!this.intro && de === vers) {
-      this.montrerContenu(false);
-      return new Promise((r) => setTimeout(r, 300));
-    }
-    this.montrerContenu(false);
-    this.passerIntro();
-    if (calmer.matches) return new Promise((r) => setTimeout(r, 250));
-
-    if (vers.data.id === 'accueil') return this.versAccueil();
-    if (this.mode === 'accueil') return this.depuisAccueil(vers);
-    if (de) return this.tourner(de, vers);
-    return Promise.resolve();
-  }
-
-  // L'île tourne de 180° vers la droite et laisse place à la suivante.
-  tourner(de: Ile3D, vers: Ile3D): Promise<void> {
-    const f = format();
-    const centre = new THREE.Vector3(0, 0, -2.6);
-    const r = 2.6;
-    vers.racine.visible = true;
-    vers.eclat = 0;
-    vers.racine.scale.setScalar(0.75);
-    const etat = { phi: 0 };
-    const placer = () => {
-      const p = etat.phi;
-      de.racine.position.set(centre.x + Math.sin(p) * r, centre.y, centre.z + Math.cos(p) * r);
-      de.racine.rotation.y = p;
-      vers.racine.position.set(centre.x + Math.sin(p + Math.PI) * r, centre.y, centre.z + Math.cos(p + Math.PI) * r);
-      vers.racine.rotation.y = p - Math.PI;
-    };
-    this.etat = 'transition';
-    return new Promise((fini) => {
-      gsap
-        .timeline({ onComplete: () => {
-          de.racine.visible = false;
-          de.racine.scale.setScalar(1);
-          this.courante = vers;
-          this.etat = 'devant';
-          fini();
-        } })
-        // L'île revient au centre de la scène.
-        .to(de.racine.position, { x: 0, y: 0, z: 0, duration: 0.6, ease: 'power2.inOut' })
-        .to(de.racine.rotation, { y: 0, duration: 0.6, ease: 'power2.inOut' }, '<')
-        .to(this.camera.position, { x: f.camPage.x, y: f.camPage.y, z: f.camPage.z, duration: 0.6, ease: 'power2.inOut' }, '<')
-        // Puis le carrousel tourne d'un demi-tour.
-        .to(etat, { phi: Math.PI, duration: 1.7, ease: 'power2.inOut', onUpdate: placer })
-        .to(de.racine.scale, { x: 0.7, y: 0.7, z: 0.7, duration: 1.7, ease: 'power2.inOut' }, '<')
-        .to(vers.racine.scale, { x: 1, y: 1, z: 1, duration: 1.7, ease: 'power2.inOut' }, '<')
-        .to(de, { eclat: 0, duration: 1.2 }, '<')
-        .to(vers, { eclat: 0.6, duration: 1.4 }, '<0.3')
-        .add(() => this.teinter(vers.data), '<0.2');
-    });
-  }
-
-  // Depuis l'accueil : l'île choisie vient au premier plan, les autres s'éloignent.
-  depuisAccueil(vers: Ile3D): Promise<void> {
-    const f = format();
-    const autres = this.liste.filter((i) => i !== vers);
-    this.vitesseAnneau = 0;
-    this.etat = 'transition';
+    // L'île monde depuis les nuages pendant que la caméra se pose.
     this.libre = true;
-    this.teinter(vers.data);
-    return new Promise((fini) => {
-      const tl = gsap.timeline({ onComplete: () => {
-        this.mode = 'page';
-        this.libre = false;
-        this.courante = vers;
-        this.etat = 'devant';
-        this.cacherTout([vers]);
-        autres.forEach((i) => i.racine.scale.setScalar(1));
-        fini();
-      } });
-      tl.to(vers.racine.position, { x: 0, y: 0, z: 0, duration: 1.6, ease: 'power3.inOut' }, 0)
-        .to(vers.racine.rotation, { y: 0, duration: 1.6, ease: 'power3.inOut' }, 0)
-        .to(vers.racine.scale, { x: 1, y: 1, z: 1, duration: 1.6, ease: 'power3.inOut' }, 0)
-        .to(vers, { eclat: 0.6, survol: 0, duration: 1.2 }, 0)
-        .to(this.camera.position, { x: f.camPage.x, y: f.camPage.y, z: f.camPage.z, duration: 1.6, ease: 'power3.inOut' }, 0)
-        .to(this.regard, { x: 0, y: 0, z: 0, duration: 1.6, ease: 'power3.inOut' }, 0);
-      autres.forEach((i, k) => {
-        const loin = i.racine.position.clone().setY(i.racine.position.y - 1).multiplyScalar(2.2);
-        tl.to(i.racine.position, { x: loin.x, y: loin.y, z: loin.z - 6, duration: 1.4, ease: 'power2.in' }, k * 0.03)
-          .to(i.racine.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 1.4, ease: 'power2.in' }, k * 0.03)
-          .to(i, { eclat: 0, duration: 1 }, 0);
-      });
-    });
+    this.camera.position.copy(f.camPage).add(new THREE.Vector3(0, 1.4, 3.5));
+    ile.racine.position.copy(this.posPage()).add(new THREE.Vector3(0, -5, 0));
+    ile.racine.scale.setScalar(0.7);
+    ile.bascule.rotation.x = 0.5;
+    const cible = this.posPage();
+    const tl = gsap.timeline({ onComplete: () => (this.libre = false) });
+    tl.to(this.camera.position, { x: f.camPage.x, y: f.camPage.y, z: f.camPage.z, duration: 2.6, ease: 'expo.inOut' }, 0)
+      .to(ile.racine.position, { x: cible.x, y: cible.y, z: cible.z, duration: 2.4, ease: 'expo.out' }, 0.2)
+      .to(ile.racine.scale, { x: 1, y: 1, z: 1, duration: 2.4, ease: 'expo.out' }, 0.2)
+      .to(ile.bascule.rotation, { x: 0, duration: 2.6, ease: 'expo.out' }, 0.2)
+      .to(ile, { eclat: 0.5, duration: 2 }, 0.6)
+      .add(() => entrerContenu(), 1.1);
   }
 
-  // Retour à l'accueil : l'île recule et toutes les îles se réunissent en cercle.
-  versAccueil(): Promise<void> {
-    const f = format();
+  // ---------- L'accueil ----------
+  lancerAccueil() {
+    const f = cadrage();
     this.mode = 'accueil';
-    this.etat = 'transition';
-    this.teinter(ileAccueil);
+    this.courante = this.iles.get('accueil')!;
+    this.teinte.set(ileAccueil.couleur);
+    this.appliquerTeinte();
+    this.conteneur.style.setProperty('--halo', ileAccueil.couleur);
     this.liste.forEach((i) => {
       i.racine.visible = true;
-      if (i !== this.courante) {
-        this.depart.set(i, this.posAnneau(i, this.angleAnneau).multiplyScalar(2.4).setY(-4));
-        i.racine.scale.setScalar(0.01);
-        i.eclat = 0;
-      } else {
-        this.depart.set(i, i.racine.position.clone());
-      }
+      i.eclat = 0.42;
+      i.racine.scale.setScalar(1);
+      i.bascule.rotation.x = 0;
     });
-    this.convergence = 0;
-    return new Promise((fini) => {
-      const tl = gsap.timeline({ onComplete: () => {
-        this.etat = 'fond';
-        this.courante = null;
-        this.vitesseAnneau = 0.07;
-        fini();
-      } });
-      tl.to(this, { convergence: 1, duration: 2, ease: 'power3.inOut' }, 0)
-        .to(this.camera.position, { x: f.camAccueil.x, y: f.camAccueil.y, z: f.camAccueil.z, duration: 2, ease: 'power3.inOut' }, 0)
-        .to(this.regard, { x: 0, y: -0.2, z: 0, duration: 2, ease: 'power3.inOut' }, 0);
-      this.liste.forEach((i) => {
-        tl.to(i.racine.scale, { x: i.data.id === 'accueil' ? 1.2 : 1, y: i.data.id === 'accueil' ? 1.2 : 1, z: i.data.id === 'accueil' ? 1.2 : 1, duration: 1.8, ease: 'power3.out' }, 0.1)
-          .to(i.racine.rotation, { y: 0, duration: 1.8, ease: 'power2.inOut' }, 0)
-          .to(i, { eclat: 0.5, duration: 1.8 }, 0.2);
-      });
-    });
-  }
+    this.regard.copy(f.regardAccueil);
 
-  // ---------- L'accueil : le vol d'introduction ----------
-  lancerAccueil() {
-    const f = format();
-    this.mode = 'accueil';
-    this.courante = null;
-    this.etat = 'transition';
-    this.liste.forEach((i, k) => {
-      i.racine.visible = true;
-      i.racine.position.copy(EPARPILLE[k]!);
-      i.racine.rotation.set(0, k * 0.7, 0);
-      i.racine.scale.setScalar(i.data.id === 'accueil' ? 1.2 : 1);
-      i.eclat = 0.55;
-      this.depart.set(i, EPARPILLE[k]!.clone());
-    });
-    this.convergence = 0;
     let dejaVu = false;
     try {
       dejaVu = sessionStorage.getItem('myriam:intro') === '1';
@@ -505,169 +461,347 @@ class Monde {
       // Pas de stockage : on montre l'intro.
     }
 
-    const finir = () => {
-      this.etat = 'fond';
-      this.intro = null;
-      html.classList.remove('monde-intro');
-      this.montrerContenu(true);
-    };
-    const reunir = (tl: gsap.core.Timeline, duree: number) => {
-      tl.to(this, { convergence: 1, duration: duree, ease: 'power3.inOut' })
-        .to(this, { vitesseAnneau: 0.07, duration: 2, ease: 'sine.in' }, '-=0.6');
-      this.liste.forEach((i) => tl.to(i.racine.rotation, { y: 0, duration: duree, ease: 'power2.inOut' }, `<-${duree - 0.6}`));
-    };
-
     if (calmer.matches) {
-      this.convergence = 1;
-      this.liste.forEach((i) => i.racine.rotation.set(0, 0, 0));
       this.camera.position.copy(f.camAccueil);
-      this.regard.set(0, -0.2, 0);
-      finir();
+      this.liste.forEach((i) => this.posAnneau(i, i.racine.position));
+      this.vitesseAnneau = 0.03;
+      entrerContenu();
       return;
     }
 
-    if (dejaVu) {
-      // Visite suivante : on retrouve directement les îles qui se réunissent.
-      this.camera.position.copy(f.camAccueil).multiplyScalar(1.25);
-      this.regard.set(0, -0.2, 0);
-      const tl = gsap.timeline({ onComplete: finir });
-      tl.to(this.camera.position, { x: f.camAccueil.x, y: f.camAccueil.y, z: f.camAccueil.z, duration: 2.4, ease: 'power2.inOut' }, 0);
-      reunir(tl, 2.2);
-      tl.add(() => this.montrerContenu(true), 1.2);
-      this.intro = tl;
-      return;
-    }
-
-    // Première visite : le grand vol entre les îles.
-    html.classList.add('monde-intro');
-    const chemin = new THREE.CatmullRomCurve3([...VOL, f.camAccueil.clone()], false, 'catmullrom', 0.4);
-    const etat = { t: 0 };
-    const devant = new THREE.Vector3();
-    const centre = new THREE.Vector3(0, -0.2, 0);
-    const tl = gsap.timeline({ onComplete: finir });
-    tl.to(etat, {
-      t: 1,
-      duration: 10,
-      ease: 'power1.inOut',
-      onUpdate: () => {
-        chemin.getPointAt(etat.t, this.camera.position);
-        chemin.getPointAt(Math.min(etat.t + 0.06, 1), devant);
-        // En fin de vol, le regard glisse vers le centre de l'archipel.
-        const k = THREE.MathUtils.smoothstep(etat.t, 0.62, 0.95);
-        this.regard.copy(devant).lerp(centre, k);
+    // Les îles montent depuis la mer de nuages, une par une.
+    this.liste.forEach((i) => {
+      this.posAnneau(i, i.racine.position);
+      i.racine.position.y -= 6;
+      i.racine.scale.setScalar(0.6);
+    });
+    const ordre = [this.iles.get('accueil')!, ...this.liste.filter((i) => i.data.id !== 'accueil')];
+    const tl = gsap.timeline({
+      onComplete: () => {
+        this.intro = null;
+        html.classList.remove('monde-intro');
+        this.hautes.forEach((n) => (n.maille.visible = false));
       },
     });
-    reunir(tl, 2.6);
-    tl.add(() => this.montrerContenu(true), '-=1.4');
     this.intro = tl;
+    const debut = dejaVu ? 0 : 1.6;
+
+    if (!dejaVu) {
+      // Première visite : on descend du ciel en traversant deux couches de nuages.
+      html.classList.add('monde-intro');
+      this.hautes.forEach((n) => {
+        n.maille.visible = true;
+        n.uniforms.uOpacite.value = 1;
+      });
+      this.camera.position.set(0, 16, 6);
+      this.regard.set(0, 0, -2);
+      tl.to(this.camera.position, { x: f.camAccueil.x, y: f.camAccueil.y, z: f.camAccueil.z, duration: 4.2, ease: 'expo.inOut' }, 0)
+        .to(this.regard, { x: f.regardAccueil.x, y: f.regardAccueil.y, z: f.regardAccueil.z, duration: 4.2, ease: 'expo.inOut' }, 0)
+        .add(() => this.impulsion(0.6), 1.9);
+    } else {
+      this.camera.position.copy(f.camAccueil).add(new THREE.Vector3(0, 1.5, 5));
+      tl.to(this.camera.position, { x: f.camAccueil.x, y: f.camAccueil.y, z: f.camAccueil.z, duration: 2.6, ease: 'expo.out' }, 0);
+    }
+    ordre.forEach((ile, k) => {
+      const etat = { y: -6 };
+      tl.to(etat, {
+        y: 0,
+        duration: 2.4,
+        ease: 'expo.out',
+        onUpdate: () => {
+          this.posAnneau(ile, ile.racine.position);
+          ile.racine.position.y += etat.y;
+        },
+      }, debut + k * 0.12)
+        .to(ile.racine.scale, { x: 1, y: 1, z: 1, duration: 2.4, ease: 'expo.out' }, debut + k * 0.12);
+    });
+    tl.to(this, { vitesseAnneau: 0.045, duration: 3, ease: 'sine.inOut' }, debut + 0.6);
+    tl.add(() => entrerContenu(), debut + (dejaVu ? 0.3 : 1.2));
+    this.libre = true;
+    tl.add(() => (this.libre = false), debut + 0.12 * ordre.length + 2.4);
   }
 
   passerIntro() {
     if (!this.intro) return;
-    const f = format();
-    this.intro.kill();
-    this.intro = null;
-    html.classList.remove('monde-intro');
-    gsap.to(this.camera.position, { x: f.camAccueil.x, y: f.camAccueil.y, z: f.camAccueil.z, duration: 1.2, ease: 'power2.inOut' });
-    gsap.to(this.regard, { x: 0, y: -0.2, z: 0, duration: 1.2, ease: 'power2.inOut' });
-    gsap.to(this, { convergence: 1, vitesseAnneau: 0.07, duration: 1.4, ease: 'power3.inOut', onComplete: () => (this.etat = 'fond') });
-    this.liste.forEach((i) => gsap.to(i.racine.rotation, { y: 0, duration: 1.2 }));
-    this.montrerContenu(true);
+    this.intro.progress(1);
   }
 
   // ---------- Survol et clic sur l'accueil ----------
   survoler() {
-    if (this.mode !== 'accueil' || this.etat !== 'fond') {
-      if (this.survolee) this.changerSurvol(null);
+    if (this.mode !== 'accueil' || this.libre || this.intro) return;
+    if (this.vise.x > 2) {
+      if (this.survolee && !this.survolParListe) this.changerSurvol(null);
       return;
     }
     this.rayons.setFromCamera(this.vise, this.camera);
-    const touche = this.rayons.intersectObjects(this.liste.filter((i) => i.data.id !== 'accueil').map((i) => i.zone), false)[0];
-    this.changerSurvol((touche?.object.userData.ile as Ile3D) ?? null);
-    if (this.survolee && this.etiquette) {
-      const p = this.survolee.racine.position.clone().add(new THREE.Vector3(0, 1.75, 0)).project(this.camera);
-      this.etiquette.style.transform = `translate(${((p.x + 1) / 2) * innerWidth}px, ${((1 - p.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
-    }
+    const cibles = this.liste.filter((i) => i.data.id !== 'accueil').map((i) => i.zone);
+    const touche = this.rayons.intersectObjects(cibles, false)[0];
+    const ile = (touche?.object.userData.ile as Ile3D) ?? null;
+    if (ile || !this.survolParListe) this.changerSurvol(ile);
   }
 
-  changerSurvol(ile: Ile3D | null) {
+  survolParListe = false;
+  changerSurvol(ile: Ile3D | null, parListe = false) {
+    this.survolParListe = parListe && !!ile;
     if (ile === this.survolee) return;
-    if (this.survolee) gsap.to(this.survolee, { survol: 0, duration: 0.5 });
+    if (this.survolee) gsap.to(this.survolee, { survol: 0, duration: 0.7, ease: 'power3.out' });
     this.survolee = ile;
-    this.conteneur.style.cursor = ile ? 'pointer' : '';
-    if (ile) gsap.to(ile, { survol: 1, duration: 0.5, ease: 'power2.out' });
-    if (this.etiquette) {
-      this.etiquette.classList.toggle('visible', !!ile);
-      if (ile) {
-        this.etiquette.style.setProperty('--c', ile.data.couleur);
-        this.etiquette.querySelector('[data-nom]')!.textContent = ile.data.nom;
-        this.etiquette.querySelector('[data-detail]')!.textContent = ile.data.detail;
-      }
-    }
-    // Le ralentissement de l'anneau quand une île est survolée laisse le temps de cliquer.
-    gsap.to(this, { vitesseAnneau: ile ? 0.012 : 0.07, duration: 0.8 });
+    if (ile) gsap.to(ile, { survol: 1, duration: 0.7, ease: 'power3.out' });
+    gsap.to(this, { vitesseAnneau: ile ? 0.006 : 0.045, duration: 1, ease: 'power2.out' });
+    this.teinter(ile ? ile.data.couleur : ileAccueil.couleur, 0.9);
+    this.conteneur.classList.toggle('cliquable', !!ile);
+    document.dispatchEvent(new CustomEvent('monde:survol', { detail: ile ? ile.data.id : null }));
   }
 
   cliquer() {
-    if (this.mode === 'accueil' && this.intro) return this.passerIntro();
-    if (this.survolee) navigate(this.survolee.data.href);
+    if (this.mode !== 'accueil') return;
+    if (this.intro) return this.passerIntro();
+    if (this.survolee && !this.libre) navigate(this.survolee.data.href);
+  }
+
+  // ---------- Départ d'une page ----------
+  // Appelé avant le chargement de la page suivante ; la transition 3D continue pendant le chargement.
+  async quitter(vers: string) {
+    const data = ilePourChemin(vers);
+    const de = this.courante;
+    const vise = this.iles.get(data.id)!;
+    if (this.intro) this.intro.progress(1);
+    await sortirContenu();
+    if (de === vise) return; // même île : seul le contenu change
+    let fin: Promise<void>;
+    if (data.id === 'accueil') fin = this.versAccueil();
+    else if (this.mode === 'accueil' || !de) fin = this.depuisAccueil(vise);
+    else fin = this.basculer(de, vise);
+    this.enCours = fin.finally(() => (this.enCours = null));
+    // On laisse la page se charger pendant que la transition joue.
+    await new Promise((r) => setTimeout(r, calmer.matches ? 0 : 250));
+  }
+
+  // L'île bascule sur elle-même de bas en haut et fait apparaître la suivante, qui était dessous, à l'envers.
+  basculer(a: Ile3D, b: Ile3D): Promise<void> {
+    this.libre = true;
+    this.mode = 'page';
+    this.courante = b;
+    const f = cadrage();
+    if (calmer.matches) {
+      a.racine.visible = false;
+      b.racine.visible = true;
+      b.racine.position.copy(f.heros);
+      b.eclat = 0.5;
+      this.teinter(b.data.couleur, 0.01);
+      this.libre = false;
+      return Promise.resolve();
+    }
+    const depart = a.racine.position.clone();
+    const centre = f.heros.clone();
+    b.racine.visible = true;
+    b.racine.scale.setScalar(1);
+    b.eclat = 0;
+    const etat = { t: 0 };
+    const axe = new THREE.Vector3();
+    const cam0 = this.camera.position.clone();
+    return new Promise((fini) => {
+      gsap
+        .timeline({
+          onComplete: () => {
+            a.racine.visible = false;
+            a.bascule.rotation.x = 0;
+            this.libre = false;
+            fini();
+          },
+        })
+        .to(etat, {
+          t: 1,
+          duration: 2,
+          ease: 'none',
+          onUpdate: () => {
+            const t = etat.t;
+            const tr = gsap.parseEase('power3.inOut')(t); // la rotation
+            const ec = Math.sin(Math.PI * gsap.parseEase('power1.inOut')(t)) * 1.75; // l'écart entre les deux îles
+            const phi = -Math.PI * tr;
+            const pivot = axe.copy(depart).lerp(centre, gsap.parseEase('power2.out')(Math.min(1, t * 1.6)));
+            // Île A : au-dessus du pivot, elle part vers l'arrière puis dessous.
+            a.racine.position.set(pivot.x, pivot.y + ec * Math.cos(phi), pivot.z + ec * Math.sin(phi));
+            a.bascule.rotation.x = phi;
+            // Île B : dessous et à l'envers, elle passe devant et se redresse.
+            b.racine.position.set(pivot.x, pivot.y - ec * Math.cos(phi), pivot.z - ec * Math.sin(phi));
+            b.bascule.rotation.x = phi + Math.PI;
+            a.eclat = 0.5 * (1 - lisse(Math.min(1, t * 1.4)));
+            b.eclat = 0.5 * lisse(Math.max(0, t * 1.4 - 0.4));
+            // La caméra recule un peu au milieu pour garder les deux îles dans le cadre.
+            const recul = Math.sin(Math.PI * t);
+            this.camera.position.set(
+              entre(cam0.x, f.camPage.x, t),
+              entre(cam0.y, f.camPage.y, t) + recul * 0.5,
+              entre(cam0.z, f.camPage.z, t) + recul * 3.2,
+            );
+          },
+        })
+        .add(() => {
+          this.teinter(b.data.couleur, 1.4);
+          this.impulsion(1);
+        }, 0.7);
+    });
+  }
+
+  // Depuis l'accueil : les autres îles plongent dans les nuages, l'île choisie vient au premier plan.
+  depuisAccueil(b: Ile3D): Promise<void> {
+    this.libre = true;
+    this.mode = 'page';
+    this.courante = b;
+    this.changerSurvol(null);
+    const f = cadrage();
+    this.teinter(b.data.couleur, 1.4);
+    if (calmer.matches) {
+      this.liste.forEach((i) => (i.racine.visible = i === b));
+      b.racine.position.copy(f.heros);
+      this.camera.position.copy(f.camPage);
+      this.regard.copy(f.regardPage);
+      this.libre = false;
+      return Promise.resolve();
+    }
+    return new Promise((fini) => {
+      const tl = gsap.timeline({
+        onComplete: () => {
+          this.liste.forEach((i) => {
+            if (i !== b) i.racine.visible = false;
+          });
+          this.vitesseAnneau = 0;
+          this.libre = false;
+          fini();
+        },
+      });
+      this.liste.forEach((i, k) => {
+        if (i === b) return;
+        tl.to(i.racine.position, { y: i.racine.position.y - 7, duration: 1.5, ease: 'expo.in' }, 0.03 * k)
+          .to(i.racine.scale, { x: 0.5, y: 0.5, z: 0.5, duration: 1.5, ease: 'power2.in' }, 0.03 * k)
+          .to(i, { eclat: 0, duration: 0.8 }, 0);
+      });
+      tl.to(b.racine.position, { x: f.heros.x, y: f.heros.y, z: f.heros.z, duration: 2.2, ease: 'expo.inOut' }, 0.15)
+        .to(b, { eclat: 0.5, survol: 0, duration: 1.6 }, 0.3)
+        .to(b.bascule.rotation, { x: Math.PI * 2, duration: 2.2, ease: 'expo.inOut' }, 0.15)
+        .to(this.camera.position, { x: f.camPage.x, y: f.camPage.y, z: f.camPage.z, duration: 2.2, ease: 'expo.inOut' }, 0.15)
+        .to(this.regard, { x: f.regardPage.x, y: f.regardPage.y, z: f.regardPage.z, duration: 2.2, ease: 'expo.inOut' }, 0.15)
+        .add(() => this.impulsion(0.8), 1.05)
+        .add(() => (b.bascule.rotation.x = 0));
+    });
+  }
+
+  // Retour à l'accueil : les îles remontent des nuages et reprennent leur ronde.
+  versAccueil(): Promise<void> {
+    this.libre = true;
+    const a = this.courante;
+    this.mode = 'accueil';
+    this.courante = this.iles.get('accueil')!;
+    const f = cadrage();
+    this.teinter(ileAccueil.couleur, 1.6);
+    if (calmer.matches) {
+      this.liste.forEach((i) => {
+        i.racine.visible = true;
+        i.eclat = 0.42;
+        this.posAnneau(i, i.racine.position);
+      });
+      this.camera.position.copy(f.camAccueil);
+      this.regard.copy(f.regardAccueil);
+      this.libre = false;
+      return Promise.resolve();
+    }
+    return new Promise((fini) => {
+      const tl = gsap.timeline({
+        onComplete: () => {
+          this.libre = false;
+          fini();
+        },
+      });
+      const cible = new THREE.Vector3();
+      this.liste.forEach((i, k) => {
+        this.posAnneau(i, cible);
+        if (i === a) {
+          tl.to(i.racine.position, { x: cible.x, y: cible.y, z: cible.z, duration: 2.2, ease: 'expo.inOut' }, 0)
+            .to(i, { eclat: 0.42, duration: 1.5 }, 0);
+          return;
+        }
+        i.racine.visible = true;
+        i.racine.position.set(cible.x, cible.y - 7, cible.z);
+        i.racine.scale.setScalar(0.5);
+        i.bascule.rotation.x = 0;
+        i.eclat = 0;
+        tl.to(i.racine.position, { y: cible.y, duration: 2.2, ease: 'expo.out' }, 0.5 + k * 0.06)
+          .to(i.racine.scale, { x: 1, y: 1, z: 1, duration: 2.2, ease: 'expo.out' }, 0.5 + k * 0.06)
+          .to(i, { eclat: 0.42, duration: 1.5 }, 0.6 + k * 0.06);
+      });
+      tl.to(this.camera.position, { x: f.camAccueil.x, y: f.camAccueil.y, z: f.camAccueil.z, duration: 2.4, ease: 'expo.inOut' }, 0)
+        .to(this.regard, { x: f.regardAccueil.x, y: f.regardAccueil.y, z: f.regardAccueil.z, duration: 2.4, ease: 'expo.inOut' }, 0)
+        .to(this, { vitesseAnneau: 0.045, duration: 2.5 }, 1)
+        .add(() => this.impulsion(0.5), 0.9);
+    });
   }
 
   // ---------- La boucle d'animation ----------
   boucle = () => {
     requestAnimationFrame(this.boucle);
-    if (document.hidden) return;
     const dt = Math.min(this.horloge.getDelta(), 0.05);
     const t = this.horloge.elapsedTime;
+    this.surveillerFluidite(dt);
 
-    if (this.mode === 'accueil' && !this.libre) {
-      if (!calmer.matches) this.angleAnneau += this.vitesseAnneau * dt;
-      const cible = new THREE.Vector3();
-      this.liste.forEach((i) => {
-        if (!i.racine.visible) return;
-        this.posAnneau(i, this.angleAnneau, cible);
-        const d = this.depart.get(i);
-        if (d && this.convergence < 1) i.racine.position.lerpVectors(d, cible, this.convergence);
-        else i.racine.position.copy(cible);
-      });
-    } else if (this.mode === 'page' && this.courante && this.etat === 'fond') {
-      // Un léger effet de profondeur quand on fait défiler la page.
-      const f = format().fond;
-      const d = Math.min(this.defilement, 2400);
-      this.courante.racine.position.y = f.y + d * 0.0006;
-      this.courante.racine.rotation.y = -0.35 + d * 0.0005;
+    this.cielU.uTemps.value = t;
+    this.poussiereU.uTemps.value = t;
+    [...this.nappes, ...this.hautes].forEach((n) => (n.uniforms.uTemps.value = t));
+    this.sourisLisse.lerp(this.souris, Math.min(1, dt * 2.5));
+    this.defilLisse += (this.defil - this.defilLisse) * Math.min(1, dt * 6);
+
+    if (this.mode === 'accueil') {
+      this.angleAnneau += this.vitesseAnneau * dt;
+      if (!this.libre) this.liste.forEach((i) => this.posAnneau(i, i.racine.position));
+    }
+    if (this.mode === 'page' && this.courante && !this.libre) {
+      this.posPage(this.courante.racine.position);
+      this.courante.modele.rotation.y += 0; // la rotation lente continue dans animer()
     }
 
-    this.liste.forEach((i) => i.racine.visible && i.animer(t, i === this.courante));
+    this.liste.forEach((i) => i.racine.visible && i.animer(t, dt, i === this.courante && this.mode === 'page', this.sourisLisse));
     this.survoler();
 
-    // La caméra respire doucement et suit un peu la souris.
+    // La caméra respire et suit un peu la souris.
     const souffle = calmer.matches ? 0 : 1;
-    this.camera.lookAt(
-      this.regard.x + this.souris.x * 0.25 * souffle,
-      this.regard.y + Math.sin(t * 0.3) * 0.05 * souffle,
-      this.regard.z,
-    );
-    this.etoiles.rotation.y = t * 0.004;
-    this.poussiere.rotation.y = t * 0.02;
-    this.poussiere.rotation.x = Math.sin(t * 0.1) * 0.05;
-    this.rendu.render(this.scene, this.camera);
+    const base = this.camera.position;
+    const decale = new THREE.Vector3(this.sourisLisse.x * 0.35 * souffle, this.sourisLisse.y * 0.2 * souffle, 0);
+    base.add(decale);
+    this.camera.lookAt(this.regard);
+    this.composeur.render(dt);
+    base.sub(decale);
   };
+
+  // Si l'ordinateur peine, on baisse un peu la résolution pour garder des animations fluides.
+  surveillerFluidite(dt: number) {
+    if (this.horloge.elapsedTime < 4) return;
+    this.mesures.push(dt);
+    if (this.mesures.length < 90) return;
+    const moyenne = this.mesures.reduce((a, b) => a + b, 0) / this.mesures.length;
+    this.mesures = [];
+    if (moyenne > 1 / 42 && this.pixel > 0.75) {
+      this.pixel = Math.max(0.75, this.pixel - 0.25);
+      this.rendu.setPixelRatio(this.pixel);
+      this.composeur.setSize(innerWidth, innerHeight, false);
+    } else if (moyenne > 1 / 42 && this.composeur.multisampling > 0) {
+      this.composeur.multisampling = 0;
+    }
+  }
 }
 
-// ---------- Démarrage ----------
+// ---------- Mise en route ----------
 let monde: Monde | null = null;
 
 function demarrer() {
   if (monde) return monde;
+  const conteneur = document.getElementById('monde');
   const canvas = document.getElementById('monde-canvas') as HTMLCanvasElement | null;
-  if (!canvas) return null;
+  if (!conteneur || !canvas) return null;
   try {
-    monde = new Monde(canvas);
+    monde = new Monde(conteneur, canvas);
   } catch {
     // Pas de WebGL : le site reste lisible, sans les îles.
     html.classList.add('sans-monde');
-    html.classList.add('contenu-visible');
     return null;
   }
   return monde;
@@ -676,14 +810,14 @@ function demarrer() {
 document.addEventListener('astro:page-load', () => {
   const m = demarrer();
   if (!m) {
-    html.classList.add('contenu-visible');
+    entrerContenu();
+    document.dispatchEvent(new CustomEvent('monde:progression', { detail: 1 }));
     return;
   }
   m.surPage(location.pathname);
   document.querySelectorAll<HTMLButtonElement>('[data-passer-intro]').forEach((b) => (b.onclick = () => m.passerIntro()));
 });
 
-// Avant de charger la page suivante, on joue la transition des îles en même temps que le chargement.
 document.addEventListener('astro:before-preparation', (e) => {
   const m = demarrer();
   if (!m) return;
@@ -698,9 +832,10 @@ document.addEventListener('astro:before-preparation', (e) => {
 document.addEventListener('astro:after-swap', () => {
   if (!monde) return;
   html.classList.add('monde-actif');
-  html.classList.remove('contenu-visible');
+  html.classList.toggle('monde-accueil', monde.mode === 'accueil');
   if (monde.intro) html.classList.add('monde-intro');
 });
 
-// Garde-fou : si quelque chose bloque, le contenu finit toujours par s'afficher.
-setTimeout(() => html.classList.add('contenu-visible'), 6000);
+if (tactile.matches) html.classList.add('tactile');
+// Pour les tests automatiques uniquement (adresse avec ?debug).
+if (location.search.includes('debug')) Object.assign(window, { __gsap: gsap, __monde: () => monde });
