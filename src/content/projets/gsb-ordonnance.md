@@ -4,6 +4,13 @@ description: Application de gestion d'ordonnances en C# .NET 8, avec authentific
 categories: [Développement]
 technologies: [C#, .NET 8, WinForms, MySQL, Docker, BCrypt, QuestPDF]
 ordre: 10
+capture: ../../assets/images/projets/gsb/patient-dupont.webp
+captures:
+  - ../../assets/images/projets/gsb/patient-dupont.webp
+  - ../../assets/images/projets/gsb/login.webp
+  - ../../assets/images/projets/gsb/ordonnance-dropdown.webp
+  - ../../assets/images/projets/gsb/ordonnance-valide.webp
+  - ../../assets/images/projets/gsb/patient-vide.webp
 github: ""
 competencesBTS:
   - Concevoir et développer une solution applicative

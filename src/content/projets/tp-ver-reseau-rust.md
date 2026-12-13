@@ -4,6 +4,13 @@ description: Travail pratique en environnement de laboratoire isolé, pour compr
 categories: [Cybersécurité]
 technologies: [Rust, Environnement de laboratoire]
 ordre: 4
+capture: ../../assets/images/projets/rust/propagation.png
+captures:
+  - ../../assets/images/projets/rust/propagation.png
+  - ../../assets/images/projets/rust/main-rs.png
+  - ../../assets/images/projets/rust/docker-compose.png
+  - ../../assets/images/projets/rust/dockerfile-attacker.png
+  - ../../assets/images/projets/rust/dockerfile-target.png
 noteCode: Code non publié, par choix de sécurité
 competencesBTS:
   - Garantir la disponibilité, l'intégrité et la confidentialité des services

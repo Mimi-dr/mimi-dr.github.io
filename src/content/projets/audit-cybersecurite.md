@@ -4,6 +4,11 @@ description: Projet d'équipe sur un collège fictif, le Collège Saint Exupéry
 categories: [Cybersécurité]
 technologies: [Audit de sécurité, Présentation interactive]
 ordre: 6
+capture: ../../assets/images/projets/cyber/plan-com.png
+captures:
+  - ../../assets/images/projets/cyber/plan-com.png
+  - ../../assets/images/projets/cyber/accueil.png
+  - ../../assets/images/projets/cyber/affiche-a4.png
 github: ""
 brouillon: true
 competencesBTS:

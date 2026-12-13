@@ -4,6 +4,11 @@ description: Un site pour apprendre à reconnaître les tentatives d'hameçonnag
 categories: [Cybersécurité, Développement]
 technologies: [Site web]
 ordre: 5
+capture: ../../assets/images/projets/cyber/accueil.png
+captures:
+  - ../../assets/images/projets/cyber/accueil.png
+  - ../../assets/images/projets/cyber/bonnes-pratiques.png
+  - ../../assets/images/projets/cyber/affiche-a4.png
 github: ""
 brouillon: true
 competencesBTS:
